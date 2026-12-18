@@ -18,6 +18,7 @@
 <div class="alert alert-warning py-2 small"><i class="bi bi-info-circle me-1"></i>Kegiatan hanya dapat dihapus jika statusnya <strong>Nonaktif</strong>. Setelah dinonaktifkan, kegiatan tetap dapat dihapus meskipun sudah memiliki petugas atau progress.</div>
 @endif
 
+
 <section class="kd-stats" aria-label="Ringkasan kegiatan ini">
     <article class="kd-stat"><span class="kd-ico is-blue"><i class="bi bi-people"></i></span><div><strong>{{ $kegiatan->penugasan->count() }}</strong><span>Penugasan petugas</span><small>@forelse($perRole as $role => $n){{ $role }} {{ $n }}{{ $loop->last ? '' : ' · ' }}@empty belum ada @endforelse</small></div></article>
     <article class="kd-stat"><span class="kd-ico is-green"><i class="bi bi-journal-check"></i></span><div><strong>{{ $totalProgress }}</strong><span>Progress harian</span><small>{{ $inputHariIni }} petugas input hari ini</small></div></article>
@@ -35,6 +36,7 @@
             </div>
         </article>
 
+
         <article class="kd-stat">
             <span class="kd-ico is-blue">
                 <i class="bi bi-clipboard-data"></i>
@@ -45,6 +47,7 @@
                 <small>{{ $honorHariIni }} petugas lapor hari ini</small>
             </div>
         </article>
+
 
         <article class="kd-stat">
             <span class="kd-ico is-orange">
@@ -136,11 +139,14 @@
         <span class="badge text-bg-light kd-count-badge">{{ $kegiatan->subKegiatan->count() }} sub kegiatan</span>
     </div>
 
+
     <form method="POST"
         action="{{ route('admin.kegiatan.sub-kegiatan.store', $kegiatan) }}"
         class="row g-3 align-items-end mb-4 kd-sub-form">
 
+
         @csrf
+
 
         {{-- PILIH JENIS PENGATURAN --}}
         <div class="col-12">
@@ -148,10 +154,12 @@
                 Jenis Pengaturan
             </label>
 
+
             <select class="form-select"
                 id="jenis_pengaturan_baru"
                 name="jenis_pengaturan"
                 required>
+
 
                 <option value="">Pilih Jenis Pengaturan</option>
                 <option value="translok">Translok</option>
@@ -159,14 +167,18 @@
             </select>
         </div>
 
+
         {{-- FORM TRANSlOK --}}
         <div class="col-12 d-none" id="form_translok_baru">
 
+
             <div class="border rounded-3 p-3">
+
 
                 <h6 class="fw-bold mb-3">
                     Pengaturan Translok
                 </h6>
+
 
                 <div class="mb-3">
                     <label class="form-label" for="nama_sub_translok">
@@ -184,6 +196,7 @@
                     >
                 </div>
 
+
                 <div class="row g-3">
                     <div class="col-12 col-md-4">
                         <label class="form-label" for="tanggal_mulai_sub">
@@ -198,6 +211,7 @@
                         >
                     </div>
 
+
                     <div class="col-12 col-md-4">
                         <label class="form-label" for="tanggal_selesai_sub">
                             Selesai Sub Kegiatan
@@ -210,6 +224,7 @@
                             disabled
                         >
                     </div>
+
 
                     <div class="col-12 col-md-4">
                         <label class="form-label" for="status_sub">
@@ -230,20 +245,25 @@
             </div>
         </div>
 
+
         {{-- FORM HONOR --}}
         <div class="col-12 d-none" id="form_honor_baru">
 
+
             <div class="border rounded-3 p-3">
+
 
                 <h6 class="fw-bold mb-3">
                     Pengaturan Honor
                 </h6>
+
 
                 {{-- NAMA SUB KEGIATAN --}}
                 <div class="mb-3">
                     <label class="form-label" for="nama_sub_honor">
                         Nama Sub Kegiatan
                     </label>
+
 
                     <input
                         type="text"
@@ -257,7 +277,9 @@
                     >
                 </div>
 
+
                 <div class="row g-3">
+
 
                     {{-- TANGGAL MULAI --}}
                     <div class="col-12 col-md-6">
@@ -271,6 +293,7 @@
                         >
                     </div>
 
+
                     {{-- TANGGAL SELESAI --}}
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="honor_tanggal_selesai">Tanggal Selesai Honor</label>
@@ -283,11 +306,13 @@
                         >
                     </div>
 
+
                     {{-- BULAN DAN TAHUN BAYAR --}}
                     <div class="col-12 col-md-4">
                         <label class="form-label" for="honor_bulan_bayar">
                             Bulan dan Tahun Bayar
                         </label>
+
 
                         <input
                             type="month"
@@ -298,11 +323,13 @@
                         >
                     </div>
 
+
                     {{-- SATUAN --}}
                     <div class="col-12 col-md-4">
                         <label class="form-label">
                             Satuan
                         </label>
+
 
                         <input
                             type="text"
@@ -314,11 +341,13 @@
                         >
                     </div>
 
+
                     {{-- HARGA SATUAN --}}
                     <div class="col-12 col-md-4">
                         <label class="form-label">
                             Harga Satuan (Rp)
                         </label>
+
 
                         <input
                             type="number"
@@ -331,9 +360,11 @@
                         >
                     </div>
 
+
                 </div>
             </div>
         </div>
+
 
         {{-- TOMBOL SIMPAN --}}
         <div class="col-12">
@@ -342,6 +373,7 @@
                 Tambah Sub Kegiatan
             </button>
         </div>
+
 
     </form>
     <div class="table-responsive kd-sub-table-wrap"><table class="table align-middle mb-0"><thead><tr><th>Nama Sub Kegiatan</th><th>Jenis</th><th class="text-end">Total Biaya</th><th>Periode</th><th>Status</th><th class="text-end">Aksi</th></tr></thead><tbody>
@@ -414,13 +446,18 @@
 
 
 
+
+
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
 
     // ===== Tampilkan form sesuai Jenis Pengaturan =====
     const jenis        = document.getElementById('jenis_pengaturan_baru');
     const formTranslok = document.getElementById('form_translok_baru');
     const formHonor    = document.getElementById('form_honor_baru');
+
 
     function setAktif(container, aktif) {
         container.classList.toggle('d-none', !aktif);
@@ -429,41 +466,52 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+
     function aturPengaturan() {
         setAktif(formTranslok, jenis.value === 'translok');
         setAktif(formHonor,    jenis.value === 'honor');
 
+
         // Pastikan opsi bulan bayar sesuai tanggal saat form Honor ditampilkan
         isiBulanBayar();
     }
+
 
     // ===== Bulan & Tahun Bayar mengikuti tahun tanggal honor =====
     const honorMulai   = document.getElementById('honor_tanggal_mulai');
     const honorSelesai = document.getElementById('honor_tanggal_selesai');
     const bulanBayar   = document.getElementById('honor_bulan_bayar');
 
+
     const namaBulan = ['Januari','Februari','Maret','April','Mei','Juni',
                        'Juli','Agustus','September','Oktober','November','Desember'];
+
 
     function isiBulanBayar() {
         const tahunMulai   = honorMulai.value   ? parseInt(honorMulai.value.substring(0, 4), 10)   : null;
         const tahunSelesai = honorSelesai.value ? parseInt(honorSelesai.value.substring(0, 4), 10) : null;
 
+
         const awal  = tahunMulai   ?? tahunSelesai;
         const akhir = tahunSelesai ?? tahunMulai;
 
+
         const dipilih = bulanBayar.value;
         bulanBayar.innerHTML = '';
+
 
         if (awal === null) {
             bulanBayar.add(new Option('Isi tanggal mulai/selesai dulu', ''));
             return;
         }
 
+
         bulanBayar.add(new Option('Pilih Bulan dan Tahun', ''));
+
 
         const dari   = Math.min(awal, akhir);
         const sampai = Math.max(awal, akhir);
+
 
         for (let tahun = dari; tahun <= sampai; tahun++) {
             namaBulan.forEach(function (nama, i) {
@@ -472,20 +520,28 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
+
         // Pertahankan pilihan sebelumnya jika masih ada dalam rentang tahun
         if (dipilih && bulanBayar.querySelector('option[value="' + dipilih + '"]')) {
             bulanBayar.value = dipilih;
         }
     }
 
+
     // ===== Event listener =====
     jenis.addEventListener('change', aturPengaturan);
     honorMulai.addEventListener('change', isiBulanBayar);
     honorSelesai.addEventListener('change', isiBulanBayar);
+
 
     aturPengaturan();
 });
 </script>
 
 
+
+
 @endsection
+
+
+
