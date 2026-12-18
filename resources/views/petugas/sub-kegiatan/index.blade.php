@@ -25,7 +25,17 @@
                 $end = \Illuminate\Support\Carbon::parse($end, 'Asia/Jakarta')->startOfDay();
                 $isActive = $kegiatan->status === 'aktif' && $sub->status === 'aktif' && !$today->lt($start) && !$today->gt($end);
                 $canWrite = $kegiatan->status === 'aktif' && $sub->status === 'aktif';
-                $isHonor = $sub->jenis_pengaturan === 'honor';
+                $hasHonor = in_array(
+                    $sub->jenis_pengaturan,
+                    ['honor', 'honor-translok'],
+                    true
+                );
+
+                $hasTranslok = in_array(
+                    $sub->jenis_pengaturan,
+                    ['translok', 'honor-translok'],
+                    true
+                );
             @endphp
             <div class="col-12">
                 <article class="card h-100 border-0 shadow-sm petugas-sub-card">
@@ -53,37 +63,70 @@
                             </div>
                         </div>
 
-                        @if(!$isHonor && $assignment->wilayahScopes->isNotEmpty())
-                            <div class="petugas-sls-list">
-                                <div class="fw-bold mb-2">Daftar {{ ($kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS Penugasan' }}</div>
-                                @foreach($assignment->wilayahScopes->unique(fn ($item) => $item->desa_kelurahan_id . ':' . ($item->blok_sensus ?? $item->sls_id) . ':' . $item->sub_sls_id) as $scope)
-                                    <div class="petugas-sls-row">
-                                        <div class="petugas-sls-info">
-                                            <span class="petugas-sub-card__label">{{ $scope->desaKelurahan?->jenis_wilayah === 'kelurahan' ? 'Kelurahan' : 'Desa' }}</span>
-                                            <strong>{{ $scope->desaKelurahan?->nama_wilayah ?? 'Wilayah belum tersedia' }}</strong>
-                                            <span class="text-secondary small">{{ $scope->blok_sensus ? 'Blok Sensus ' . $scope->blok_sensus : ($scope->sls?->nmsls ?? 'SLS belum tersedia') }}</span>
-                                        </div>
-                                        <a class="btn {{ $canWrite ? 'btn-primary' : 'btn-outline-secondary' }} petugas-sub-card__action" href="{{ route('petugas.progress.index', ['penugasan' => $assignment->id, 'scope_id' => $scope->id]) }}">
-                                            <i class="bi bi-pencil-square me-2"></i>{{ $canWrite ? 'Input Progress' : 'Lihat Progress' }}
-                                        </a>
+                            {{-- Bagian Translok: daftar wilayah dan akses progress --}}
+                            @if($hasTranslok && $assignment->wilayahScopes->isNotEmpty())
+                                <div class="petugas-sls-list">
+                                    <div class="fw-bold mb-2">
+                                        Daftar {{ ($kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS Penugasan' }}
                                     </div>
-                                @endforeach
-                            </div>
-                        @else
-                            @if($isHonor && $assignment->wilayahScopes->isNotEmpty())
-                                <div class="small text-secondary mb-3">
-                                    <strong>Wilayah:</strong>
-                                    {{ $assignment->wilayahScopes->map(fn ($s) => ($s->desaKelurahan?->nama_wilayah ?? '') . ' · ' . ($s->blok_sensus ? 'Blok Sensus ' . $s->blok_sensus : ($s->sls?->nmsls ?? '')))->unique()->implode(', ') }}
+
+                                    @foreach($assignment->wilayahScopes->unique(fn ($item) => $item->desa_kelurahan_id . ':' . ($item->blok_sensus ?? $item->sls_id) . ':' . $item->sub_sls_id) as $scope)
+                                        <div class="petugas-sls-row">
+                                            <div class="petugas-sls-info">
+                                                <span class="petugas-sub-card__label">
+                                                    {{ $scope->desaKelurahan?->jenis_wilayah === 'kelurahan' ? 'Kelurahan' : 'Desa' }}
+                                                </span>
+
+                                                <strong>{{ $scope->desaKelurahan?->nama_wilayah ?? 'Wilayah belum tersedia' }}</strong>
+
+                                                <span class="text-secondary small">
+                                                    {{ $scope->blok_sensus ? 'Blok Sensus ' . $scope->blok_sensus : ($scope->sls?->nmsls ?? 'SLS belum tersedia') }}
+                                                </span>
+                                            </div>
+
+                                            <a class="btn {{ $canWrite ? 'btn-primary' : 'btn-outline-secondary' }} petugas-sub-card__action"
+                                            href="{{ route('petugas.progress.index', ['penugasan' => $assignment->id, 'scope_id' => $scope->id]) }}">
+                                                <i class="bi bi-pencil-square me-2"></i>
+                                                {{ $canWrite ? 'Input Progress Translok' : 'Lihat Progress Translok' }}
+                                            </a>
+                                        </div>
+                                    @endforeach
                                 </div>
                             @endif
-                            <div class="petugas-sub-card__footer">
-                                <span class="petugas-sub-card__availability {{ $canWrite ? 'is-writable' : 'is-readonly' }}"></span>
-                                <a class="btn {{ $canWrite ? 'btn-primary' : 'btn-outline-secondary' }} petugas-sub-card__action"
-                                   href="{{ $isHonor ? route('petugas.honor.index', $assignment) : route('petugas.progress.index', $assignment) }}">
-                                    {{ $isHonor ? ($canWrite ? 'Input Progress' : 'Lihat Progress') : 'Akses Sub Kegiatan' }}
-                                </a>
-                            </div>
-                        @endif
+
+                            {{-- Bagian Honor --}}
+                            @if($hasHonor)
+                                @if(!$hasTranslok && $assignment->wilayahScopes->isNotEmpty())
+                                    <div class="small text-secondary mb-3">
+                                        <strong>Wilayah:</strong>
+                                        {{ $assignment->wilayahScopes->map(fn ($s) => ($s->desaKelurahan?->nama_wilayah ?? '') . ' · ' . ($s->blok_sensus ? 'Blok Sensus ' . $s->blok_sensus : ($s->sls?->nmsls ?? '')))->unique()->implode(', ') }}
+                                    </div>
+                                @endif
+
+                                <div class="petugas-sub-card__footer">
+                                    <span class="petugas-sub-card__availability {{ $canWrite ? 'is-writable' : 'is-readonly' }}">
+                                        {{ $canWrite ? 'Honor dapat diinput' : 'Hanya dapat melihat data' }}
+                                    </span>
+
+                                    <a class="btn {{ $canWrite ? 'btn-primary' : 'btn-outline-secondary' }} petugas-sub-card__action"
+                                    href="{{ route('petugas.honor.index', $assignment) }}">
+                                        <i class="bi bi-cash-stack me-2"></i>
+                                        {{ $canWrite ? 'Input Progress Honor' : 'Lihat Progress Honor' }}
+                                    </a>
+                                </div>
+                            @endif
+
+                            {{-- Translok tanpa wilayah --}}
+                            @if($hasTranslok && $assignment->wilayahScopes->isEmpty())
+                                <div class="petugas-sub-card__footer">
+                                    <span class="petugas-sub-card__availability {{ $canWrite ? 'is-writable' : 'is-readonly' }}"></span>
+
+                                    <a class="btn {{ $canWrite ? 'btn-primary' : 'btn-outline-secondary' }} petugas-sub-card__action"
+                                    href="{{ route('petugas.progress.index', $assignment) }}">
+                                        {{ $canWrite ? 'Akses Sub Kegiatan Translok' : 'Lihat Sub Kegiatan Translok' }}
+                                    </a>
+                                </div>
+                            @endif
                     </div>
                 </article>
             </div>

@@ -14,8 +14,8 @@ class SubKegiatanController extends Controller
     private function rules(Request $request, bool $isStore = true): array
     {
         $jenisRule = $isStore
-            ? ['required', Rule::in(['translok', 'honor'])]
-            : ['nullable', Rule::in(['translok', 'honor'])];
+            ? ['required', Rule::in(['translok', 'honor', 'honor-translok'])]
+            : ['nullable', Rule::in(['translok', 'honor', 'honor-translok'])];
 
         return [
             'jenis_pengaturan' => $jenisRule,
@@ -34,41 +34,45 @@ class SubKegiatanController extends Controller
             'status' => [
                 Rule::requiredIf(
                     fn () => !$isStore ||
-                    $request->input('jenis_pengaturan') === 'translok'
+                    in_array(
+                        $request->input('jenis_pengaturan'),
+                        ['translok', 'honor-translok'],
+                        true
+                    )
                 ),
                 'nullable',
                 Rule::in(['aktif', 'nonaktif']),
             ],
             'deskripsi' => 'nullable|string|max:5000',
             'honor' => [
-                'required_if:jenis_pengaturan,honor',
+                'required_if:jenis_pengaturan,honor,honor-translok',
                 'nullable',
                 'array',
             ],
             'honor.tanggal_mulai' => [
-                'required_if:jenis_pengaturan,honor',
+                'required_if:jenis_pengaturan,honor,honor-translok',
                 'nullable',
                 'date',
             ],
             'honor.tanggal_selesai' => [
-                'required_if:jenis_pengaturan,honor',
+                'required_if:jenis_pengaturan,honor,honor-translok',
                 'nullable',
                 'date',
                 'after_or_equal:honor.tanggal_mulai',
             ],
             'honor.bulan_bayar' => [
-                'required_if:jenis_pengaturan,honor',
+                'required_if:jenis_pengaturan,honor,honor-translok',
                 'nullable',
                 'date_format:Y-m',
             ],
             'honor.satuan' => [
-                'required_if:jenis_pengaturan,honor',
+                'required_if:jenis_pengaturan,honor,honor-translok',
                 'nullable',
                 'string',
                 'max:100',
             ],
             'honor.harga_satuan' => [
-                'required_if:jenis_pengaturan,honor',
+                'required_if:jenis_pengaturan,honor,honor-translok',
                 'nullable',
                 'numeric',
                 'min:0',
@@ -138,7 +142,13 @@ class SubKegiatanController extends Controller
         // Total Honor = total volume penugasan x harga satuan.
         $totalHonor = 0;
 
-        if ($subKegiatan->jenis_pengaturan === 'honor') {
+        if (
+            in_array(
+                $subKegiatan->jenis_pengaturan,
+                ['honor', 'honor-translok'],
+                true
+            )
+        ) {
             $hargaSatuan = (float) (
                 $subKegiatan->pengaturanHonor?->harga_satuan ?? 0
             );
@@ -196,7 +206,10 @@ class SubKegiatanController extends Controller
         ) {
             $subKegiatan = $kegiatan->subKegiatan()->create($data);
 
-            if ($jenis === 'honor' && $honor !== null) {
+            if (
+                in_array($jenis, ['honor', 'honor-translok'], true) &&
+                $honor !== null
+            ) {
                 $this->simpanHonor($subKegiatan, $honor);
             }
 
@@ -251,7 +264,10 @@ class SubKegiatanController extends Controller
         ) {
             $subKegiatan->update($data);
 
-            if ($jenis === 'honor' && $honor !== null) {
+            if (
+                in_array($jenis, ['honor', 'honor-translok'], true) &&
+                $honor !== null
+            ) {
                 $this->simpanHonor($subKegiatan, $honor);
             } elseif (
                 isset($data['jenis_pengaturan']) &&

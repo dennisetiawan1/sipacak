@@ -14,18 +14,40 @@
     </div>
 </div>
 
+@php
+    $persenTotal = ($ringkasan['target'] ?? 0) > 0
+        ? min(100, round($ringkasan['jumlah'] / $ringkasan['target'] * 100))
+        : null;
+@endphp
 <div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3"><div class="card p-3 h-100"><span class="muted-label">PETUGAS SUDAH LAPOR</span><strong class="fs-4">{{ $ringkasan['sudah_lapor'] }} / {{ $ringkasan['petugas'] }}</strong></div></div>
-    <div class="col-6 col-lg-3"><div class="card p-3 h-100"><span class="muted-label">TOTAL LAPORAN</span><strong class="fs-4">{{ number_format($ringkasan['laporan'], 0, ',', '.') }}</strong></div></div>
-    <div class="col-6 col-lg-3"><div class="card p-3 h-100"><span class="muted-label">CAPAIAN</span><strong class="fs-4">{{ number_format($ringkasan['jumlah'], 0, ',', '.') }}</strong><small class="text-secondary">dari {{ number_format($ringkasan['target'], 0, ',', '.') }} {{ $satuan }}</small></div></div>
-    <div class="col-6 col-lg-3"><div class="card p-3 h-100 border-success"><span class="muted-label">TOTAL PEROLEHAN</span><strong class="fs-4 text-success">{{ $rp($ringkasan['nominal']) }}</strong></div></div>
+    <div class="col-12 col-md-4">
+        <div class="card p-3 h-100 d-flex flex-column gap-1">
+            <span class="muted-label">PETUGAS SUDAH LAPOR</span>
+            <strong class="fs-4">{{ $ringkasan['sudah_lapor'] }} / {{ $ringkasan['petugas'] }}</strong>
+            <small class="text-secondary">petugas pada sub kegiatan ini</small>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card p-3 h-100 d-flex flex-column gap-1">
+            <span class="muted-label">TOTAL LAPORAN</span>
+            <strong class="fs-4">{{ number_format($ringkasan['laporan'], 0, ',', '.') }}</strong>
+            <small class="text-secondary">laporan harian tersimpan</small>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card p-3 h-100 d-flex flex-column gap-1">
+            <span class="muted-label">CAPAIAN</span>
+            <strong class="fs-4">{{ number_format($ringkasan['jumlah'], 0, ',', '.') }}</strong>
+            <small class="text-secondary">dari {{ number_format($ringkasan['target'], 0, ',', '.') }} {{ $satuan }}@if($persenTotal !== null) · {{ $persenTotal }}%@endif</small>
+        </div>
+    </div>
 </div>
 
 <div class="card p-3">
     <h5 class="mb-3">Progress per Petugas</h5>
     <div class="table-responsive">
         <table class="table align-middle mb-0">
-            <thead><tr><th>Petugas</th><th>Role</th><th>Kecamatan</th><th style="min-width:170px">Capaian</th><th class="text-end">Perolehan</th><th class="text-center">Laporan</th><th>Terakhir Lapor</th><th class="text-end">Aksi</th></tr></thead>
+            <thead><tr><th>Petugas</th><th>Role</th><th>Kecamatan</th><th style="min-width:170px">Capaian</th><th class="text-center">Laporan</th><th>Terakhir Lapor</th><th class="text-end">Aksi</th></tr></thead>
             <tbody>
             @forelse($assignments as $a)
                 @php $target = (int) $a->volume; $tercapai = (int) $a->total_jumlah; $persen = $target > 0 ? min(100, round($tercapai / $target * 100)) : null; @endphp
@@ -40,13 +62,12 @@
                             <small class="text-secondary">{{ $persen }}%</small>
                         @endif
                     </td>
-                    <td class="text-end text-nowrap fw-semibold">{{ $rp($a->total_nominal ?? 0) }}</td>
                     <td class="text-center">{{ $a->progress_honor_count }}</td>
                     <td class="text-nowrap">{{ $a->laporan_terakhir ? \Illuminate\Support\Carbon::parse($a->laporan_terakhir)->format('d/m/Y') : '—' }}</td>
                     <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('admin.monitoring-honor.show', [$kegiatan, $a]) }}"><i class="bi bi-eye me-1"></i>Lihat</a></td>
                 </tr>
             @empty
-                <tr><td colspan="8" class="text-center text-secondary py-4">Belum ada petugas pada sub kegiatan ini.</td></tr>
+                <tr><td colspan="7" class="text-center text-secondary py-4">Belum ada petugas pada sub kegiatan ini.</td></tr>
             @endforelse
             </tbody>
         </table>

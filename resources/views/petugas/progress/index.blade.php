@@ -4,7 +4,8 @@
 @php
     $scope = $scope ?? null;
     $scopeQuery = $scope ? ['scope_id' => $scope->id] : [];
-    $isHonor = $penugasan->isHonor();
+    $isHonorOnly = $penugasan->isHonorOnly();
+    $hasHonor = $penugasan->hasHonor();
     $tanggalMulaiUnduh = ($penugasan->subKegiatan?->tanggal_mulai ?: $penugasan->kegiatan->tanggal_mulai)->format('Y-m-d');
     $tanggalSelesaiUnduh = ($penugasan->subKegiatan?->tanggal_selesai ?: $penugasan->kegiatan->tanggal_selesai)->format('Y-m-d');
     $tanggalDefaultUnduh = now()->toDateString();
@@ -22,7 +23,7 @@
         @if($penugasan->subKegiatan)
             <div class="fw-semibold text-primary mb-2">
                 <i class="bi bi-diagram-3 me-1"></i>{{ $penugasan->subKegiatan->nama_sub_kegiatan }}
-                <span class="badge ms-2 {{ $isHonor ? 'text-bg-success' : 'text-bg-info' }}">{{ $isHonor ? 'Honor' : 'Translok' }}</span>
+                <span class="badge ms-2 {{ $isHonorOnly ? 'text-bg-success' : ($hasHonor ? 'text-bg-warning' : 'text-bg-info') }}">{{ $isHonorOnly ? 'Honor' : ($hasHonor ? 'Honor & Translok' : 'Translok') }}</span>
             </div>
         @endif
         <div class="progress-assignment-meta">
@@ -32,7 +33,7 @@
         </div>
     </div>
     @if($canWrite)
-        @if($isHonor)
+       @if($isHonorOnly)
             <a class="btn btn-success progress-create-button" href="{{ route('petugas.honor.create', $penugasan) }}">
                 <i class="bi bi-plus-lg me-1"></i>Input Progress Honor
             </a>
@@ -56,7 +57,7 @@
     @endif
 </div>
 
-@if(!$isHonor && !$scope && isset($assignedScopes) && $assignedScopes->isNotEmpty())
+@if(!$isHonorOnly && !$scope && isset($assignedScopes) && $assignedScopes->isNotEmpty())
     <section id="assigned-region-card" class="card p-3 p-lg-4 mb-4 assigned-region-card">
         <div class="mb-3"><h5 class="mb-1">Daftar {{ ($penugasan->kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} Penugasan</h5><p class="text-secondary mb-0">Pilih satu {{ ($penugasan->kegiatan->jenis_data_wilayah ?? 'sls') === 'blok_sensus' ? 'Blok Sensus' : 'SLS' }} untuk membuka form progress khusus wilayah tersebut.</p></div>
         <div class="assigned-region-list">

@@ -129,17 +129,21 @@ public function show(Kegiatan $kegiatan)
             $honorSelesaiBySubKegiatan,
             $translokBySubKegiatan
         ) {
-            $totalBiaya = 0;
+            $totalHonor = (float) ($honorSelesaiBySubKegiatan[$sub->id] ?? 0);
+            $totalTranslok = (float) ($translokBySubKegiatan[$sub->id] ?? 0);
 
-            if ($sub->jenis_pengaturan === 'honor') {
-                // Honor = jumlah yang sudah dilaporkan petugas x harga satuan saat laporan dibuat
-                $totalBiaya = (float) ($honorSelesaiBySubKegiatan[$sub->id] ?? 0);
-            } elseif ($sub->jenis_pengaturan === 'translok') {
-                $totalBiaya = (float) ($translokBySubKegiatan[$sub->id] ?? 0);
-            }
+                if ($sub->jenis_pengaturan === 'honor') {
+                    $totalBiaya = $totalHonor;
+                } elseif ($sub->jenis_pengaturan === 'translok') {
+                    $totalBiaya = $totalTranslok;
+                } elseif ($sub->jenis_pengaturan === 'honor-translok') {
+                    $totalBiaya = $totalHonor + $totalTranslok;
+                } else {
+                    $totalBiaya = 0;
+                }
 
-            $sub->total_biaya = $totalBiaya;
-        });
+                $sub->total_biaya = $totalBiaya;
+            });
 
     // ==========================================
     // 4. STATISTIK KEGIATAN (TETAP SEPERTI SEMULA)
@@ -154,8 +158,12 @@ public function show(Kegiatan $kegiatan)
     )->count();
     // Cek apakah kegiatan memiliki Sub Kegiatan Honor
     $hasHonor = $kegiatan->subKegiatan->contains(
-        fn ($sub) => $sub->jenis_pengaturan === 'honor'
-    );
+            fn ($sub) => in_array(
+                $sub->jenis_pengaturan,
+                ['honor', 'honor-translok'],
+                true
+            )
+        );
 
     // Total seluruh progress honor
     $totalProgressHonor = \App\Models\ProgressHonor::whereHas(

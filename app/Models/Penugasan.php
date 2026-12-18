@@ -22,7 +22,7 @@ class Penugasan extends Model {
 
  public function getNominalAttribute(): int
  {
-     if ($this->jenis_pengaturan_efektif === 'honor') {
+     if (in_array($this->jenis_pengaturan_efektif, ['honor', 'honor-translok'], true)) {
          // GANTI: kolom tarif honor per volume
          return (int) ($this->volume * ($this->subKegiatan?->tarif ?? $this->kegiatan?->tarif ?? 0));
      }
@@ -38,8 +38,28 @@ class Penugasan extends Model {
 
 // Honor hanya untuk penugasan yang sub kegiatannya berjenis honor.
 // Penugasan tanpa sub kegiatan tetap memakai form lama.
-public function isHonor(): bool
+public function isHonorOnly(): bool
 {
     return $this->subKegiatan?->jenis_pengaturan === 'honor';
+}
+
+// Punya jalur honor (honor atau honor-translok). Penugasan tanpa sub kegiatan = false.
+public function hasHonor(): bool
+{
+    return in_array($this->subKegiatan?->jenis_pengaturan, ['honor', 'honor-translok'], true);
+}
+
+// Punya jalur translok (translok, honor-translok, atau tanpa sub kegiatan).
+public function hasTranslok(): bool
+{
+    $jenis = $this->subKegiatan?->jenis_pengaturan;
+
+    return $jenis === null || in_array($jenis, ['translok', 'honor-translok'], true);
+}
+
+// Dipertahankan untuk kode yang memanggil isHonor() (ProgressHonorController, BAST).
+public function isHonor(): bool
+{
+    return $this->hasHonor();
 }
 }

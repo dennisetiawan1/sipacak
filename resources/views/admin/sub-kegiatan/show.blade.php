@@ -31,6 +31,18 @@
 .subdash .table{width:100%;margin-bottom:0}.subdash .table th{font-size:.76rem;text-transform:uppercase;letter-spacing:.045em;color:#718096;white-space:nowrap;background:#fbfaf8;padding:14px 16px;border-bottom:1px solid #e9edf1}.subdash .table td{vertical-align:middle;padding:14px 16px;border-color:#edf0f3}.subdash .sd-panel .table-responsive{width:100%;border:1px solid #e8edf2;border-radius:12px;overflow-x:auto}.subdash .sd-panel .table tbody tr:last-child td{border-bottom:0}.subdash .sd-panel .btn{min-height:38px;border-radius:9px;font-weight:600;padding:.4rem .75rem}.subdash .sd-panel td .d-inline-flex{align-items:center;white-space:nowrap}
 @media(max-width:991.98px){.subdash .sd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:575.98px){.subdash .sd-grid,.subdash .sd-actions{grid-template-columns:1fr}.subdash .sd-panel{padding:15px}.subdash .sd-stat{padding:15px;min-height:88px}.subdash .sd-action{min-height:84px;padding:15px}.subdash .sd-head{margin:8px 0 18px}.subdash .sd-panel .table{min-width:760px}}
+/* Kartu rata otomatis: kalau jumlahnya tepat 3, bagi 3 kolom sama lebar */
+@media(min-width:992px){
+  .subdash .sd-grid:has(> .sd-stat:nth-child(3):last-child),
+  .subdash .sd-actions:has(> .sd-action:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Tablet: kartu ketiga melebar penuh agar tidak sendirian di setengah baris */
+@media(max-width:991.98px){
+  .subdash .sd-grid:has(> .sd-stat:nth-child(3):last-child)>.sd-stat:last-child{grid-column:1/-1}
+}
+@media(min-width:576px) and (max-width:991.98px){
+  .subdash .sd-actions:has(> .sd-action:nth-child(3):last-child)>.sd-action:last-child{grid-column:1/-1}
+}
 </style>
 <div class="subdash">
     <div class="mb-3"><a class="back-link" href="{{ route('admin.kegiatan.show', $kegiatan) }}"><i class="bi bi-arrow-left"></i> Kembali ke {{ $kegiatan->nama_kegiatan }}</a></div>
@@ -41,13 +53,13 @@
         @if($subKegiatan->jenis_pengaturan === 'honor')
             <div class="sd-stat"><span class="sd-icon blue"><i class="bi bi-clipboard-data"></i></span><div><strong>{{ $totalProgressHonor ?? 0 }}</strong><span>Progress harian honor</span></div></div>
             <div class="sd-stat"><span class="sd-icon orange"><i class="bi bi-file-earmark-text"></i></span><div><strong>{{ $totalBast ?? 0 }}</strong><span>BAST dibuat</span></div></div>
-            <div class="sd-stat">
+            {{-- <div class="sd-stat">
                 <span class="sd-icon gold"><i class="bi bi-cash-stack"></i></span>
                 <div>
                     <strong>Rp {{ number_format($totalHonor, 0, ',', '.') }}</strong>
                     <span>Total Honor</span>
                 </div>
-            </div>
+            </div> --}}
         @else
             <div class="sd-stat"><span class="sd-icon blue"><i class="bi bi-clipboard-data"></i></span><div><strong>{{ $totalProgress }}</strong><span>Progress harian</span></div></div>
             <div class="sd-stat"><span class="sd-icon orange"><i class="bi bi-file-earmark-pdf"></i></span><div><strong>{{ $totalLpd ?? 0 }}</strong><span>LPD dibuat</span></div></div>
@@ -91,7 +103,7 @@
             </a>
 
             {{-- Kelola BAST hanya tampil untuk Honor --}}
-            {{-- <a class="sd-action" href="{{ route('admin.bast.index', $kegiatan) }}?sub_kegiatan_id={{ $subKegiatan->id }}">
+            <a class="sd-action" href="{{ route('admin.bast.index', $kegiatan) }}?sub_kegiatan_id={{ $subKegiatan->id }}">
                 <span class="sd-icon gold">
                     <i class="bi bi-file-earmark-text"></i>
                 </span>
@@ -100,7 +112,7 @@
                     <small>Unggah Excel dan unduh Berita Acara Serah Terima petugas.</small>
                 </span>
                 <i class="bi bi-chevron-right sd-arrow"></i>
-            </a> --}}
+            </a>
 
         @else
 

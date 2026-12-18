@@ -50,7 +50,11 @@ class PenugasanController extends Controller {
  public function store(Request $r,Kegiatan $kegiatan){
   $subId=$r->input('sub_kegiatan_id');
     $subKegiatan=$subId?$kegiatan->subKegiatan()->findOrFail($subId):null;
-    $isHonorSub=!$subKegiatan||$subKegiatan->jenis_pengaturan==='honor';
+    $isHonorSub = !$subKegiatan || in_array(
+        $subKegiatan->jenis_pengaturan,
+        ['honor', 'honor-translok'],
+        true
+    );
   $roles=$kegiatan->roles->pluck('role')->all();
   $mode=$kegiatan->jenis_data_wilayah ?? 'sls';
   $incoming=$r->input('staff_assignments',[]);

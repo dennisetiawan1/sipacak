@@ -17,7 +17,10 @@ use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
  */
 class BastTemplateExport implements FromArray, WithHeadings, ShouldAutoSize, WithColumnFormatting
 {
-    public function __construct(private readonly Kegiatan $kegiatan) {}
+    public function __construct(
+        private readonly Kegiatan $kegiatan,
+        private readonly ?int $subKegiatanId = null
+    ) {}
 
     public function headings(): array
     {
@@ -38,8 +41,9 @@ class BastTemplateExport implements FromArray, WithHeadings, ShouldAutoSize, Wit
     {
         $namaPekerjaan = mb_strtoupper($this->kegiatan->nama_kegiatan);
 
-        // Satu baris per petugas (petugas yang punya beberapa sub kegiatan honor tetap satu baris).
+        // Satu baris per petugas, hanya petugas pada sub kegiatan yang dipilih.
         return BastService::honorAssignments($this->kegiatan->id)
+            ->when($this->subKegiatanId, fn ($c) => $c->where('sub_kegiatan_id', $this->subKegiatanId))
             ->unique('petugas_id')
             ->sortBy(fn ($p) => mb_strtolower($p->petugas->nama_lengkap))
             ->map(fn ($p) => [

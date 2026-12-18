@@ -23,9 +23,10 @@ class BastController extends Controller
     public function index(Request $request, Kegiatan $kegiatan)
     {
         $subId = $this->subId($request, $kegiatan);
+        $subKegiatan = $kegiatan->subKegiatan()->findOrFail($subId);
 
         $admin = AdministrasiBast::where('kegiatan_id', $kegiatan->id)
-            ->whereNull('sub_kegiatan_id') // BAST berlaku per kegiatan: satu dokumen per petugas
+            ->where('sub_kegiatan_id', $subId) // BAST berlaku per sub kegiatan: satu dokumen per petugas pada sub kegiatan ini
             ->with('rows.penugasan.petugas')
             ->first();
 
@@ -41,16 +42,17 @@ class BastController extends Controller
             'alamat_unit_kerja' => $admin?->alamat_unit_kerja ?? 'Jalan Palembang-Prabumulih KM 32',
         ];
 
-        return view('admin.bast.index', compact('kegiatan', 'subId', 'admin', 'prefill'));
+        return view('admin.bast.index', compact('kegiatan', 'subKegiatan', 'subId', 'admin', 'prefill'));
     }
 
     public function template(Request $request, Kegiatan $kegiatan)
     {
         $subId = $this->subId($request, $kegiatan);
+        $sub = $kegiatan->subKegiatan()->findOrFail($subId);
 
         return Excel::download(
-            new BastTemplateExport($kegiatan),
-            'Template_BAST_' . Str::slug($kegiatan->nama_kegiatan) . '.xlsx'
+            new BastTemplateExport($kegiatan, $subId),
+            'Template_BAST_' . Str::slug($sub->nama_sub_kegiatan) . '.xlsx'
         );
     }
 
@@ -89,7 +91,9 @@ class BastController extends Controller
         $records = [];
         $errors = [];
         $seen = [];
-        $honorAssignments = BastService::honorAssignments($kegiatan->id);
+        // Hanya penugasan honor pada sub kegiatan ini.
+        $honorAssignments = BastService::honorAssignments($kegiatan->id)
+            ->where('sub_kegiatan_id', $subId);
 
         foreach ($rows as $index => $row) {
             if (!array_filter($row, fn ($v) => trim((string) $v) !== '')) continue;
@@ -117,7 +121,7 @@ class BastController extends Controller
 
             if ($candidates->pluck('petugas_id')->unique()->count() !== 1) {
                 $errors[] = $candidates->isEmpty()
-                    ? "Baris {$line}: Petugas '{$name}' tidak ditemukan pada penugasan honor kegiatan ini."
+                    ? "Baris {$line}: Petugas '{$name}' tidak ditemukan pada penugasan honor sub kegiatan ini."
                     : "Baris {$line}: Ada lebih dari satu petugas bernama '{$name}', tidak dapat dipilih otomatis.";
                 continue;
             }
@@ -129,7 +133,7 @@ class BastController extends Controller
             }
             $seen[$assignment->petugas_id] = true;
 
-            // Poin 3: seluruh sub kegiatan honor milik petugas ini (nama sub kegiatan, volume, satuan honor). Tidak diisi di Excel.
+            // Poin 3: sub kegiatan honor milik petugas ini (nama sub kegiatan, volume, satuan honor). Tidak diisi di Excel.
             $dokumen = BastService::dokumenFrom($candidates, $kegiatan->nama_kegiatan);
             if (!$dokumen) {
                 $errors[] = "Baris {$line}: Volume penugasan '{$name}' belum diisi. Atur volume pada menu Assign Petugas.";
@@ -168,8 +172,8 @@ class BastController extends Controller
         $oldPdfs = [];
         $admin = null;
 
-        DB::transaction(function () use ($validated, $request, $kegiatan, $records, &$oldFile, &$oldPdfs, &$admin) {
-            $admin = AdministrasiBast::firstOrNew(['kegiatan_id' => $kegiatan->id, 'sub_kegiatan_id' => null]);
+        DB::transaction(function () use ($validated, $request, $kegiatan, $subId, $records, &$oldFile, &$oldPdfs, &$admin) {
+            $admin = AdministrasiBast::firstOrNew(['kegiatan_id' => $kegiatan->id, 'sub_kegiatan_id' => $subId]);
             $oldFile = $admin->file_excel_path;
 
             $admin->fill([
@@ -236,10 +240,12 @@ class BastController extends Controller
         );
     }
 
-    private function subId(Request $request, Kegiatan $kegiatan): ?int
+    private function subId(Request $request, Kegiatan $kegiatan): int
     {
         $subId = $request->input('sub_kegiatan_id', $request->query('sub_kegiatan_id'));
-        if ($subId === null || $subId === '') return null;
+        if ($subId === null || $subId === '') {
+            abort(404, 'BAST dikelola per sub kegiatan. Buka dari menu Kelola BAST pada sub kegiatan honor.');
+        }
         $subKegiatan = $kegiatan->subKegiatan()->findOrFail($subId);
         // BAST hanya untuk sub kegiatan berjenis honor.
         abort_unless($subKegiatan->jenis_pengaturan === 'honor', 404, 'BAST hanya tersedia untuk sub kegiatan berjenis honor.');

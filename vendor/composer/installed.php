@@ -3,7 +3,7 @@
         'name' => 'sipacak/sipacak',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => 'bcd5fa8882e1031c45cf9b2484bd14342bbac3a6',
+        'reference' => 'b6aca1a77fedb997ca18d5962ddc6f2167576299',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -1091,7 +1091,7 @@
         'sipacak/sipacak' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => 'bcd5fa8882e1031c45cf9b2484bd14342bbac3a6',
+            'reference' => 'b6aca1a77fedb997ca18d5962ddc6f2167576299',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

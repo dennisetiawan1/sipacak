@@ -72,6 +72,7 @@ return array(
     'App\\Models\\PengaturanHonor' => $baseDir . '/app/Models/PengaturanHonor.php',
     'App\\Models\\Penugasan' => $baseDir . '/app/Models/Penugasan.php',
     'App\\Models\\PenugasanWilayah' => $baseDir . '/app/Models/PenugasanWilayah.php',
+    'App\\Models\\PeriodeTahunan' => $baseDir . '/app/Models/PeriodeTahunan.php',
     'App\\Models\\Petugas' => $baseDir . '/app/Models/Petugas.php',
     'App\\Models\\ProgressHarian' => $baseDir . '/app/Models/ProgressHarian.php',
     'App\\Models\\ProgressHonor' => $baseDir . '/app/Models/ProgressHonor.php',

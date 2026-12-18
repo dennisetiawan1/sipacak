@@ -18,94 +18,6 @@
 <div class="alert alert-warning py-2 small"><i class="bi bi-info-circle me-1"></i>Kegiatan hanya dapat dihapus jika statusnya <strong>Nonaktif</strong>. Setelah dinonaktifkan, kegiatan tetap dapat dihapus meskipun sudah memiliki petugas atau progress.</div>
 @endif
 
-
-<section class="kd-stats" aria-label="Ringkasan kegiatan ini">
-    <article class="kd-stat"><span class="kd-ico is-blue"><i class="bi bi-people"></i></span><div><strong>{{ $kegiatan->penugasan->count() }}</strong><span>Penugasan petugas</span><small>@forelse($perRole as $role => $n){{ $role }} {{ $n }}{{ $loop->last ? '' : ' · ' }}@empty belum ada @endforelse</small></div></article>
-    <article class="kd-stat"><span class="kd-ico is-green"><i class="bi bi-journal-check"></i></span><div><strong>{{ $totalProgress }}</strong><span>Progress harian</span><small>{{ $inputHariIni }} petugas input hari ini</small></div></article>
-    <article class="kd-stat"><span class="kd-ico is-orange"><i class="bi bi-file-earmark-pdf"></i></span><div><strong>{{ $totalLpd }}</strong><span>LPD dibuat</span><small>{{ in_array($kegiatan->tujuan_akhir, ['lpd','keduanya'], true) ? 'Tujuan dokumen aktif' : 'Tidak dipakai' }}</small></div></article>
-    <article class="kd-stat"><span class="kd-ico is-yellow"><i class="bi bi-receipt"></i></span><div><strong>{{ $totalKwitansi }}</strong><span>Kwitansi dibuat</span><small>{{ in_array($kegiatan->tujuan_akhir, ['kwitansi','keduanya'], true) ? 'Tujuan dokumen aktif' : 'Tidak dipakai' }}</small></div></article>
-    @if($hasHonor)
-        <article class="kd-stat">
-            <span class="kd-ico is-green">
-                <i class="bi bi-person-check"></i>
-            </span>
-            <div>
-                <strong>{{ $penugasanHonor }}</strong>
-                <span>Penugasan honor</span>
-                <small>{{ $petugasHonor }} petugas</small>
-            </div>
-        </article>
-
-
-        <article class="kd-stat">
-            <span class="kd-ico is-blue">
-                <i class="bi bi-clipboard-data"></i>
-            </span>
-            <div>
-                <strong>{{ $totalProgressHonor }}</strong>
-                <span>Progress honor</span>
-                <small>{{ $honorHariIni }} petugas lapor hari ini</small>
-            </div>
-        </article>
-
-
-        <article class="kd-stat">
-            <span class="kd-ico is-orange">
-                <i class="bi bi-file-earmark-text"></i>
-            </span>
-            <div>
-                <strong>{{ $totalBast }}</strong>
-                <span>BAST dibuat</span>
-                <small>Khusus sub kegiatan honor</small>
-            </div>
-        </article>
-    @endif
-</section>
-<section class="kd-period" aria-label="Periode kegiatan">
-    <div class="kd-period-top"><strong>Periode kegiatan</strong><span>{{ $sisaHari > 0 ? 'Sisa '.$sisaHari.' hari' : 'Periode berakhir' }} · {{ $durasi }} hari total</span></div>
-    <div class="kd-bar" role="progressbar" aria-valuenow="{{ $persenWaktu }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ $persenWaktu }}%"></i></div>
-</section>
-@if($hasHonor)
-<div class="kd-menu">
-    <a class="kd-card" href="{{ route('admin.bast.index', $kegiatan) }}"><span class="kd-ico is-yellow"><i class="bi bi-file-earmark-text"></i></span><div><strong>Kelola BAST</strong><span>Unggah Excel dan unduh Berita Acara Serah Terima petugas honor.</span></div><i class="bi bi-chevron-right kd-go"></i></a>
-</div>
-@endif
-@if($kegiatan->subKegiatan->isEmpty())
-<div class="kd-menu">
-    <a class="kd-card" href="{{ route('admin.penugasan.create', $kegiatan) }}"><span class="kd-ico is-green"><i class="bi bi-person-plus"></i></span><div><strong>Assign Petugas</strong><span>Tetapkan petugas, wilayah, dan role.</span></div><i class="bi bi-chevron-right kd-go"></i></a>
-    <a class="kd-card" href="{{ route('admin.monitoring.index', $kegiatan) }}"><span class="kd-ico is-blue"><i class="bi bi-clipboard-data"></i></span><div><strong>Monitoring Progress</strong><span>Pantau input harian setiap petugas.</span></div><i class="bi bi-chevron-right kd-go"></i></a>
-    @if(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true))
-    <a class="kd-card" href="{{ route('admin.lpd.index', $kegiatan) }}"><span class="kd-ico is-orange"><i class="bi bi-file-earmark-pdf"></i></span><div><strong>Kelola LPD</strong><span>Buat dan unduh Laporan Perjalanan Dinas.</span></div><i class="bi bi-chevron-right kd-go"></i></a>
-    @endif
-    @if(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true))
-    <a class="kd-card" href="{{ route('admin.kwitansi.index', $kegiatan) }}"><span class="kd-ico is-yellow"><i class="bi bi-receipt"></i></span><div><strong>Kwitansi</strong><span>Impor data Excel dan buat kwitansi.</span></div><i class="bi bi-chevron-right kd-go"></i></a>
-    @endif
-</div>
-<div class="card p-3 p-lg-4">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h5 class="mb-0">Petugas yang Ditugaskan</h5><span class="badge text-bg-light">{{ $kegiatan->penugasan->count() }} penugasan</span></div>
-    <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Nama Petugas</th><th>Email</th><th>Kecamatan</th><th>Role</th><th>Status</th><th class="text-center">Aksi</th></tr></thead><tbody>
-    @forelse($kegiatan->penugasan as $p)
-        <tr>
-            <td class="fw-semibold">{{ $p->petugas->nama_lengkap }}</td>
-            <td>{{ $p->petugas->user->email }}</td>
-            <td><strong>{{ $p->kecamatan->nama_kecamatan }}</strong>
-                @if($p->wilayahScopes->isNotEmpty())
-                    <small class="d-block text-secondary mt-1">{{ $p->wilayahScopes->map(fn($scope) => $scope->desaKelurahan?->nama_wilayah . ' · ' . ($scope->blok_sensus ? 'Blok Sensus ' . $scope->blok_sensus : ($scope->subSls ? 'Sub-SLS ' . $scope->subSls->nmsubsls : 'SLS ' . ($scope->sls?->nmsls ?? ''))))->unique()->implode(', ') }}</small>
-                @endif
-            </td>
-            <td>{{ $p->role }}</td>
-            <td><span class="badge {{ $p->status_penugasan === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($p->status_penugasan) }}</span></td>
-            <td class="text-center text-nowrap">
-                <div class="d-inline-flex gap-1">
-                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.penugasan.edit', $p) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
-                    <form method="POST" action="{{ route('admin.penugasan.destroy', $p) }}" onsubmit="return confirm('Hapus penugasan ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger" type="submit" @disabled($p->progress->isNotEmpty()) @if($p->progress->isNotEmpty()) title="Sudah memiliki progress. Nonaktifkan penugasan agar riwayat tetap tersimpan." @endif><i class="bi bi-trash3 me-1"></i>Hapus</button></form>
-                </div>
-            </td>
-        </tr>
-    @empty<tr><td colspan="6" class="text-center text-secondary py-4">Belum ada petugas ditugaskan.</td></tr>@endforelse
-    </tbody></table></div>
-</div>
-@endif
 <style>
 .kd-stats{margin:22px 0 26px!important;gap:16px}
 .kd-period{margin:0 0 26px!important;padding:20px 22px!important}
@@ -164,7 +76,23 @@
                 <option value="">Pilih Jenis Pengaturan</option>
                 <option value="translok">Translok</option>
                 <option value="honor">Honor</option>
+                <option value="honor-translok">Honor & Translok</option>
             </select>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label" for="nama_sub_kegiatan_baru">
+                Nama Sub Kegiatan
+            </label>
+            <input
+                type="text"
+                id="nama_sub_kegiatan_baru"
+                class="form-control"
+                name="nama_sub_kegiatan"
+                maxlength="150"
+                placeholder="Masukkan nama Sub Kegiatan"
+                required
+            >
         </div>
 
 
@@ -178,23 +106,6 @@
                 <h6 class="fw-bold mb-3">
                     Pengaturan Translok
                 </h6>
-
-
-                <div class="mb-3">
-                    <label class="form-label" for="nama_sub_translok">
-                        Nama Sub Kegiatan
-                    </label>
-                    <input
-                        type="text"
-                        id="nama_sub_translok"
-                        class="form-control"
-                        name="nama_sub_kegiatan"
-                        maxlength="150"
-                        placeholder="Masukkan nama Sub Kegiatan"
-                        disabled
-                        required
-                    >
-                </div>
 
 
                 <div class="row g-3">
@@ -258,26 +169,6 @@
                 </h6>
 
 
-                {{-- NAMA SUB KEGIATAN --}}
-                <div class="mb-3">
-                    <label class="form-label" for="nama_sub_honor">
-                        Nama Sub Kegiatan
-                    </label>
-
-
-                    <input
-                        type="text"
-                        id="nama_sub_honor"
-                        class="form-control"
-                        name="nama_sub_kegiatan"
-                        maxlength="150"
-                        placeholder="Masukkan nama Sub Kegiatan"
-                        disabled
-                        required
-                    >
-                </div>
-
-
                 <div class="row g-3">
 
 
@@ -313,14 +204,15 @@
                             Bulan dan Tahun Bayar
                         </label>
 
-
-                        <input
-                            type="month"
+                        <select
                             id="honor_bulan_bayar"
-                            class="form-control"
+                            class="form-select"
                             name="honor[bulan_bayar]"
                             disabled
                         >
+                            <option value="">Isi tanggal mulai dan selesai dulu</option>
+                        </select>
+                        <small class="text-secondary" id="honor_bulan_bayar_info"></small>
                     </div>
 
 
@@ -382,13 +274,11 @@
             <td class="fw-semibold"><a href="{{ route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $sub]) }}" class="text-decoration-none">{{ $sub->nama_sub_kegiatan }}</a></td>
             <td>
                 @if($sub->jenis_pengaturan === 'honor')
-                    <span class="badge text-bg-warning">
-                        Honor
-                    </span>
-                @else
-                    <span class="badge text-bg-primary">
-                        Translok
-                    </span>
+                    <span class="badge text-bg-warning">Honor</span>
+                @elseif($sub->jenis_pengaturan === 'translok')
+                    <span class="badge text-bg-primary">Translok</span>
+                @elseif($sub->jenis_pengaturan === 'honor-translok')
+                    <span class="badge text-bg-success">Honor & Translok</span>
                 @endif
             </td>
             <td class="text-end fw-semibold">
@@ -468,8 +358,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     function aturPengaturan() {
-        setAktif(formTranslok, jenis.value === 'translok');
-        setAktif(formHonor,    jenis.value === 'honor');
+        const pilihan = jenis.value;
+
+        // Translok tampil untuk Translok dan Honor & Translok
+        setAktif(
+            formTranslok,
+            pilihan === 'translok' || pilihan === 'honor-translok'
+        );
+
+        // Honor tampil untuk Honor dan Honor & Translok
+        setAktif(
+            formHonor,
+            pilihan === 'honor' || pilihan === 'honor-translok'
+        );
 
 
         // Pastikan opsi bulan bayar sesuai tanggal saat form Honor ditampilkan
@@ -481,44 +382,53 @@ document.addEventListener('DOMContentLoaded', function () {
     const honorMulai   = document.getElementById('honor_tanggal_mulai');
     const honorSelesai = document.getElementById('honor_tanggal_selesai');
     const bulanBayar   = document.getElementById('honor_bulan_bayar');
-
+    const bulanInfo    = document.getElementById('honor_bulan_bayar_info'); // opsional
 
     const namaBulan = ['Januari','Februari','Maret','April','Mei','Juni',
                        'Juli','Agustus','September','Oktober','November','Desember'];
 
 
     function isiBulanBayar() {
-        const tahunMulai   = honorMulai.value   ? parseInt(honorMulai.value.substring(0, 4), 10)   : null;
-        const tahunSelesai = honorSelesai.value ? parseInt(honorSelesai.value.substring(0, 4), 10) : null;
-
-
-        const awal  = tahunMulai   ?? tahunSelesai;
-        const akhir = tahunSelesai ?? tahunMulai;
-
-
         const dipilih = bulanBayar.value;
         bulanBayar.innerHTML = '';
+        bulanBayar.required = false;
+        if (bulanInfo) bulanInfo.textContent = '';
 
 
-        if (awal === null) {
-            bulanBayar.add(new Option('Isi tanggal mulai/selesai dulu', ''));
+        if (!honorMulai.value || !honorSelesai.value) {
+            bulanBayar.add(new Option('Isi tanggal mulai dan selesai dulu', ''));
             return;
         }
 
+        const [tahunMulai, bulanMulai]     = honorMulai.value.split('-').map(Number);
+        const [tahunSelesai, bulanSelesai] = honorSelesai.value.split('-').map(Number);
+        const awal  = tahunMulai * 12 + (bulanMulai - 1);
+        const akhir = tahunSelesai * 12 + (bulanSelesai - 1);
 
-        bulanBayar.add(new Option('Pilih Bulan dan Tahun', ''));
-
-
-        const dari   = Math.min(awal, akhir);
-        const sampai = Math.max(awal, akhir);
-
-
-        for (let tahun = dari; tahun <= sampai; tahun++) {
-            namaBulan.forEach(function (nama, i) {
-                const nilai = tahun + '-' + String(i + 1).padStart(2, '0');
-                bulanBayar.add(new Option(nama + ' ' + tahun, nilai));
-            });
+        if (akhir < awal) {
+            bulanBayar.add(new Option('Tanggal selesai lebih awal dari tanggal mulai', ''));
+            return;
         }
+
+        const opsi = [];
+        for (let k = awal; k <= akhir; k++) {
+            const tahun = Math.floor(k / 12);
+            const bulan = (k % 12) + 1;
+            opsi.push([tahun + '-' + String(bulan).padStart(2, '0'), namaBulan[bulan - 1] + ' ' + tahun]);
+        }
+
+        // Periode 1 bulan: terisi otomatis
+        if (opsi.length === 1) {
+            bulanBayar.add(new Option(opsi[0][1], opsi[0][0], true, true));
+            if (bulanInfo) bulanInfo.textContent = 'Periode 1 bulan, terisi otomatis.';
+            return;
+        }
+
+        // Periode lebih dari 1 bulan: admin memilih bulan pembayaran
+        bulanBayar.add(new Option('Pilih bulan bayar', ''));
+        opsi.forEach(function (o) { bulanBayar.add(new Option(o[1], o[0])); });
+        bulanBayar.required = true;
+        if (bulanInfo) bulanInfo.textContent = 'Periode lebih dari 1 bulan, pilih bulan pembayaran.';
 
 
         // Pertahankan pilihan sebelumnya jika masih ada dalam rentang tahun
@@ -530,8 +440,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ===== Event listener =====
     jenis.addEventListener('change', aturPengaturan);
-    honorMulai.addEventListener('change', isiBulanBayar);
-    honorSelesai.addEventListener('change', isiBulanBayar);
+    ['change', 'input'].forEach(function (ev) {
+        honorMulai.addEventListener(ev, isiBulanBayar);
+        honorSelesai.addEventListener(ev, isiBulanBayar);
+    });
 
 
     aturPengaturan();

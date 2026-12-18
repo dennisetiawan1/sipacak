@@ -7,7 +7,8 @@
         <i class="bi bi-arrow-left"></i> Kembali
     </a>
 </div>
-<h2>Kelola BAST · {{ $kegiatan->nama_kegiatan }}</h2>
+<h2>Kelola BAST · {{ $subKegiatan->nama_sub_kegiatan }}</h2>
+<p class="text-secondary">{{ $kegiatan->nama_kegiatan }}</p>
 
 @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
 

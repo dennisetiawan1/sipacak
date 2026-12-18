@@ -55,9 +55,12 @@ class BastService
         // Tanggal pada kalimat pembuka = kolom Tanggal BAST pada Excel.
         $tgl = ($tanggalCetak ?? $bast->tanggal_bast)->copy();
 
-        // Poin 3 memuat SEMUA sub kegiatan honor milik petugas ini pada kegiatan yang sama (dihitung saat dokumen dibuat).
+        // Poin 3 memuat sub kegiatan honor milik petugas ini (dihitung saat dokumen dibuat).
+        // BAST per sub kegiatan: hanya sub kegiatan milik BAST ini. BAST lama (tanpa sub kegiatan) tetap seperti semula.
         $dokumen = self::dokumenFrom(
-            self::honorAssignments($admin->kegiatan_id)->where('petugas_id', $bast->penugasan->petugas_id),
+            self::honorAssignments($admin->kegiatan_id)
+                ->where('petugas_id', $bast->penugasan->petugas_id)
+                ->when($admin->sub_kegiatan_id, fn ($c) => $c->where('sub_kegiatan_id', $admin->sub_kegiatan_id)),
             $admin->kegiatan->nama_kegiatan
         ) ?: ($bast->dokumen ?? []);
         $perj = $bast->tanggal_perjanjian;

@@ -4,7 +4,11 @@
 
 @section('content')
 @php
-    $showVolume = !isset($subKegiatan) || $subKegiatan->jenis_pengaturan === 'honor';
+    $showVolume = !isset($subKegiatan) || in_array(
+        $subKegiatan->jenis_pengaturan,
+        ['honor', 'honor-translok'],
+        true
+    );
 @endphp
 <div class="mb-3">
     <a class="back-link" href="{{ isset($subKegiatan) ? route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $subKegiatan]) : route('admin.kegiatan.show', $kegiatan) }}">
@@ -42,7 +46,10 @@
         <div>
             <h5 class="mb-1">Penugasan per petugas</h5>
             <p class="text-secondary mb-0">
-                Atur lokasi, role, dan volume masing-masing petugas dalam satu tabel.
+                Atur lokasi dan role masing-masing petugas dalam satu tabel.
+                @if($showVolume)
+                    Volume wajib diisi untuk pengaturan Honor.
+                @endif
                 Jenis wilayah mengikuti pengaturan awal kegiatan:
                 {{ $mode === 'blok_sensus' ? 'Blok Sensus' : 'SLS/Sub-SLS' }}.
                 Setiap petugas dapat memiliki beberapa wilayah.
@@ -174,7 +181,11 @@
         <div class="assignment-footer">
             <div class="small text-secondary">
                 <i class="bi bi-info-circle me-1"></i>
-                Centang petugas, lalu isi role, kecamatan, desa, volume, dan pilih
+                Centang petugas, lalu isi role, kecamatan, desa,
+                @if($showVolume)
+                    volume, dan
+                @endif
+                pilih
                 {{ $mode === 'blok_sensus' ? 'Blok Sensus' : 'SLS/Sub-SLS' }}
                 sesuai jenis wilayah kegiatan.
             </div>
@@ -331,15 +342,20 @@
 
 @push('scripts')
 <script>
+@php
+    $isHonor = !isset($subKegiatan) || in_array(
+        $subKegiatan->jenis_pengaturan,
+        ['honor', 'honor-translok'],
+        true
+    );
+@endphp
 (() => {
     const rows = [...document.querySelectorAll('.staff-row')];
     const villages = @json($wilayahJson);
     const areaLabel = @json($mode === 'blok_sensus' ? 'Blok Sensus' : 'SLS / Sub-SLS');
     const petugasIds = @json($petugas->pluck('id')->values());
     const savedAssignments = @json($existingAssignments);
-    const isHonor = @json(
-        !isset($subKegiatan) || $subKegiatan->jenis_pengaturan === 'honor'
-    );
+    const isHonor = @json($isHonor);
     const total = document.getElementById('selected-total');
     const form = document.getElementById('assignment-form');
 

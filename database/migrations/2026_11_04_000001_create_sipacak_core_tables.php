@@ -22,7 +22,8 @@ return new class extends Migration {
         });
         Schema::create('kegiatan', function (Blueprint $table) {
             $table->id(); $table->string('nama_kegiatan', 150); $table->date('tanggal_mulai'); $table->date('tanggal_selesai');
-            $table->enum('status', ['aktif','nonaktif'])->default('aktif'); $table->text('deskripsi')->nullable();
+            $table->enum('status', ['aktif','nonaktif'])->default('aktif'); 
+            // $table->text('deskripsi')->nullable();
             $table->enum('tujuan_akhir', ['lpd','kwitansi','keduanya']); $table->timestamps();
         });
         Schema::create('kegiatan_roles', function (Blueprint $table) {
