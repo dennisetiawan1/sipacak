@@ -13,13 +13,14 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Form progress khusus penugasan berjenis HONOR:
- * laporan progress + jumlah yang dikerjakan (=> perolehan rupiah) + foto.
+ * Form laporan kegiatan khusus penugasan berjenis HONOR:
+ * laporan + jumlah yang dikerjakan + foto dokumentasi.
  * Penugasan berjenis translok tetap memakai ProgressController (form lama).
  */
 class ProgressHonorController extends Controller
 {
     private const MAX_FOTO = 10;
+    private const MIN_LAPORAN = 150;
 
     private function owned(Penugasan $penugasan): void
     {
@@ -40,6 +41,10 @@ class ProgressHonorController extends Controller
         abort_unless($this->canWrite($penugasan), 403, 'Penugasan/kegiatan/sub kegiatan sedang nonaktif. Data hanya dapat dilihat.');
     }
 
+    /**
+     * Harga satuan tetap disimpan ke database (kolom lama), tapi tidak lagi
+     * ditampilkan ke petugas dan tidak lagi menjadi syarat simpan laporan.
+     */
     private function hargaSatuan(Penugasan $penugasan): float
     {
         return (float) ($penugasan->subKegiatan->pengaturanHonor?->harga_satuan ?? 0);
@@ -57,7 +62,6 @@ class ProgressHonorController extends Controller
             'target' => $target,
             'tercapai' => $tercapai,
             'sisa' => $target > 0 ? max(0, $target - $tercapai) : null, // null = tanpa batas target
-            'total_nominal' => (float) $penugasan->progressHonor()->sum('nominal'),
         ];
     }
 
@@ -81,7 +85,6 @@ class ProgressHonorController extends Controller
             'penugasan' => $penugasan,
             'progress' => new ProgressHonor(['tanggal' => now()->toDateString()]),
             'honor' => $penugasan->subKegiatan->pengaturanHonor,
-            'hargaSatuan' => $this->hargaSatuan($penugasan),
             'ringkasan' => $this->ringkasan($penugasan),
             'maxFoto' => self::MAX_FOTO,
         ]);
@@ -94,7 +97,6 @@ class ProgressHonorController extends Controller
         $data = $this->validated($request, $penugasan);
 
         $harga = $this->hargaSatuan($penugasan);
-        abort_if($harga <= 0, 422, 'Harga satuan honor belum diatur oleh admin.');
 
         $paths = [];
         try {
@@ -113,7 +115,7 @@ class ProgressHonorController extends Controller
             throw $e;
         }
 
-        return redirect()->route('petugas.honor.index', $penugasan)->with('status', 'Laporan progress honor berhasil disimpan.');
+        return redirect()->route('petugas.honor.index', $penugasan)->with('status', 'Laporan kegiatan berhasil disimpan.');
     }
 
     public function edit(Penugasan $penugasan, ProgressHonor $progress)
@@ -127,7 +129,6 @@ class ProgressHonorController extends Controller
             'penugasan' => $penugasan,
             'progress' => $progress,
             'honor' => $penugasan->subKegiatan->pengaturanHonor,
-            'hargaSatuan' => (float) $progress->harga_satuan ?: $this->hargaSatuan($penugasan),
             'ringkasan' => $this->ringkasan($penugasan, $progress->id),
             'maxFoto' => self::MAX_FOTO,
         ]);
@@ -172,7 +173,7 @@ class ProgressHonorController extends Controller
             throw $e;
         }
 
-        return redirect()->route('petugas.honor.index', $penugasan)->with('status', 'Laporan progress honor diperbarui.');
+        return redirect()->route('petugas.honor.index', $penugasan)->with('status', 'Laporan kegiatan berhasil diperbarui.');
     }
 
     public function destroy(Penugasan $penugasan, ProgressHonor $progress)
@@ -188,7 +189,7 @@ class ProgressHonorController extends Controller
             $progress->delete();
         });
 
-        return back()->with('status', 'Laporan progress dihapus.');
+        return back()->with('status', 'Laporan kegiatan dihapus.');
     }
 
     public function foto(Penugasan $penugasan, ProgressHonorFoto $foto)
@@ -225,7 +226,7 @@ class ProgressHonorController extends Controller
 
         $rules = [
             'tanggal' => $tanggalRules,
-            'laporan' => ['required', 'string', 'min:30', 'max:5000'],
+            'laporan' => ['required', 'string', 'min:' . self::MIN_LAPORAN, 'max:5000'],
             'jumlah' => $jumlahRules,
             'foto' => [$current ? 'nullable' : 'required', 'array', 'max:' . self::MAX_FOTO],
             'foto.*' => ['image', 'mimes:jpg,jpeg,png', 'max:260'],
@@ -239,7 +240,7 @@ class ProgressHonorController extends Controller
             'tanggal.unique' => 'Laporan untuk tanggal ini sudah ada. Silakan edit dari riwayat.',
             'tanggal.after_or_equal' => 'Tanggal di luar periode sub kegiatan.',
             'tanggal.before_or_equal' => 'Tanggal tidak boleh melewati tanggal selesai sub kegiatan.',
-            'laporan.min' => 'Laporan progress minimal 30 karakter.',
+            'laporan.min' => 'Laporan kegiatan minimal ' . self::MIN_LAPORAN . ' karakter.',
             'jumlah.max' => 'Jumlah melebihi sisa target (' . ($ringkasan['sisa'] ?? 0) . ').',
             'jumlah.min' => 'Jumlah minimal 1.',
             'foto.required' => 'Minimal unggah 1 foto dokumentasi.',

@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -8,7 +9,10 @@ use Illuminate\Validation\ValidationException;
 
 class AuthenticatedSessionController extends Controller
 {
-    public function create() { return view('auth.login'); }
+    public function create()
+    {
+        return view('auth.login');
+    }
 
     public function store(Request $request)
     {
@@ -22,8 +26,8 @@ class AuthenticatedSessionController extends Controller
         }
 
         $request->session()->regenerate();
-        $user = $request->user();
-        return redirect()->intended($user->role === 'admin' ? route('admin.dashboard') : route('petugas.dashboard'));
+
+        return redirect()->intended(route('dashboard'));
     }
 
     public function destroy(Request $request)

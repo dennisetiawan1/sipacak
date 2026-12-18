@@ -1,12 +1,11 @@
 @extends('layouts.app')
-@section('title', $progress->exists ? 'Edit Laporan Honor' : 'Input Laporan Honor')
+@section('title', $progress->exists ? 'Edit Laporan Kegiatan' : 'Input Laporan Kegiatan')
 @push('styles')
 <link href="{{ asset('assets/css/sipacak-progress-form.css') }}?v=20261206-progress-form-10" rel="stylesheet">
 @endpush
 
 @section('content')
 @php
-    $rp = fn ($n) => 'Rp ' . number_format((float) $n, 0, ',', '.');
     $action = $progress->exists ? route('petugas.honor.update', [$penugasan, $progress]) : route('petugas.honor.store', $penugasan);
     $tglMin = $penugasan->subKegiatan->tanggal_mulai?->toDateString();
     $tglMax = $penugasan->subKegiatan->tanggal_selesai?->toDateString();
@@ -20,21 +19,20 @@
         <span>/</span>
         <a href="{{ route('petugas.honor.index', $penugasan) }}">{{ $penugasan->subKegiatan->nama_sub_kegiatan }}</a>
         <span>/</span>
-        <span aria-current="page">{{ $progress->exists ? 'Edit Progress' : 'Input Progress' }}</span>
+        <span aria-current="page">{{ $progress->exists ? 'Edit Laporan' : 'Input Laporan' }}</span>
     </nav>
 
     <header class="pf-hero">
         <span class="pf-hero-icon"><i class="bi bi-bar-chart-fill"></i></span>
         <div>
-            <h1>{{ $progress->exists ? 'Edit Laporan Progress' : 'Input Laporan Progress' }}</h1>
-            <p>{{ $penugasan->kegiatan->nama_kegiatan }} · {{ $penugasan->subKegiatan->nama_sub_kegiatan }} — lengkapi laporan, jumlah yang dikerjakan, dan foto dokumentasi</p>
+            <h1>{{ $progress->exists ? 'Edit Laporan Kegiatan' : 'Input Laporan Kegiatan' }}</h1>
+            <p>{{ $penugasan->kegiatan->nama_kegiatan }} · {{ $penugasan->subKegiatan->nama_sub_kegiatan }}. Isi laporan, jumlah pekerjaan, dan foto dokumentasi.</p>
         </div>
     </header>
 
     @if($errors->any())
         <div class="alert alert-danger"><strong>Periksa kembali isian:</strong><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
     @endif
-    @if($hargaSatuan <= 0)<div class="alert alert-warning">Harga satuan honor belum diatur oleh admin. Laporan belum dapat disimpan.</div>@endif
 
     <form id="progress-form" method="POST" enctype="multipart/form-data" novalidate action="{{ $action }}">
         @csrf
@@ -53,55 +51,45 @@
                 </div>
             </section>
 
-            {{-- 1. Laporan progress --}}
+            {{-- 1. Laporan kegiatan --}}
             <section class="pf-issue">
                 <span class="pf-round"><i class="bi bi-journal-text"></i></span>
                 <div class="pf-issue-body">
-                    <h2 class="pf-h2-title">Laporan Progress</h2>
-                    <p class="pf-hint">Uraikan pekerjaan yang dikerjakan hari ini.</p>
+                    <h2 class="pf-h2-title">Laporan Kegiatan</h2>
+                    <p class="pf-hint">Ceritakan apa saja yang kamu kerjakan hari ini.</p>
                     <textarea class="form-control pf-issue-textarea" rows="5" minlength="150" maxlength="5000" name="laporan" data-counter required
-                              placeholder="Tuliskan laporan progress hari ini (minimal 150 karakter).">{{ old('laporan', $progress->laporan) }}</textarea>
+                              placeholder="Contoh: Hari ini saya mendatangi 10 rumah di Desa X, melakukan wawancara, dan memeriksa kelengkapan dokumen. (minimal 150 karakter)">{{ old('laporan', $progress->laporan) }}</textarea>
                     <p class="pf-counter" data-counter-for>0 / 150 karakter minimum</p>
                     @error('laporan')<small class="pf-error">{{ $message }}</small>@enderror
                 </div>
             </section>
 
-            {{-- 2. Berapa dapatnya --}}
+            {{-- 2. Jumlah pekerjaan --}}
             <section class="pf-issue">
-                <span class="pf-round"><i class="bi bi-cash-coin"></i></span>
+                <span class="pf-round"><i class="bi bi-clipboard-check"></i></span>
                 <div class="pf-issue-body">
-                    <h2 class="pf-h2-title">Berapa Dapatnya</h2>
-                    <p class="pf-hint">Isi jumlah yang dikerjakan hari ini, perolehan dihitung otomatis.</p>
-                    <div class="pf-grid pf-grid-3">
-                        <div class="pf-field">
-                            <label for="jumlah">Jumlah ({{ $satuan }})</label>
-                            <input id="jumlah" type="number" name="jumlah" class="form-control" min="1" step="1" required
-                                   @if($ringkasan['sisa'] !== null) max="{{ $ringkasan['sisa'] }}" @endif
-                                   value="{{ old('jumlah', $progress->jumlah) }}" placeholder="Masukkan jumlah">
-                            @if($ringkasan['sisa'] !== null)<small class="pf-hint">Sisa target: {{ number_format($ringkasan['sisa'], 0, ',', '.') }} {{ $satuan }}</small>@endif
-                            @error('jumlah')<small class="pf-error">{{ $message }}</small>@enderror
-                        </div>
-                        <div class="pf-field">
-                            <label>Harga satuan</label>
-                            <input type="text" class="form-control" value="{{ $rp($hargaSatuan) }} / {{ $satuan }}" readonly>
-                        </div>
-                        <div class="pf-field">
-                            <label>Perolehan hari ini</label>
-                            <div class="form-control fw-bold text-success" id="nominal-preview" data-harga="{{ $hargaSatuan }}">Rp 0</div>
-                        </div>
+                    <h2 class="pf-h2-title">Jumlah Pekerjaan</h2>
+                    <p class="pf-hint">Berapa {{ $satuan }} yang berhasil kamu selesaikan hari ini?</p>
+                    <div class="pf-field">
+                        <label for="jumlah">Jumlah selesai ({{ $satuan }})</label>
+                        <input id="jumlah" type="number" name="jumlah" class="form-control" min="1" step="1" required
+                               @if($ringkasan['sisa'] !== null) max="{{ $ringkasan['sisa'] }}" @endif
+                               value="{{ old('jumlah', $progress->jumlah) }}" placeholder="Contoh: 10">
+                        @if($ringkasan['sisa'] !== null)<small class="pf-hint">Sisa target kamu: {{ number_format($ringkasan['sisa'], 0, ',', '.') }} {{ $satuan }}</small>@endif
+                        @error('jumlah')<small class="pf-error">{{ $message }}</small>@enderror
                     </div>
                 </div>
             </section>
 
-            {{-- 3. Foto (komponen sama dengan form lama: galeri/kamera + GPS + watermark, maks 250 KB) --}}
+            {{-- 3. Foto (galeri/kamera + GPS + watermark, maks 250 KB) --}}
             <section class="pf-issue pf-issue-docs">
                 <span class="pf-round"><i class="bi bi-camera-fill"></i></span>
                 <div class="pf-issue-body">
                     <div class="documentation-section">
-                        <div class="documentation-head"><div><span class="eyebrow">DOKUMENTASI</span><h4>Dokumentasi Foto</h4><p>Pilih foto dari galeri atau ambil langsung dari kamera. Foto kamera tetap dilengkapi GPS, timestamp, akurasi, dan watermark otomatis. Maksimal 250 KB per foto.</p></div></div>
+                        <div class="documentation-head"><div><span class="eyebrow">DOKUMENTASI</span><h4>Foto Kegiatan</h4><p>Pilih foto dari galeri atau ambil langsung dari kamera. Foto dari kamera otomatis dilengkapi lokasi GPS, waktu, dan watermark. Maksimal 250 KB per foto.</p></div></div>
                         <div class="documentation-subsection" data-documentation-group="honor">
                             <div class="documentation-subsection-head">
-                                <div><strong>Foto Kegiatan</strong><small>Minimal 1 foto · maksimal {{ $maxFoto }}</small></div>
+                                <div><strong>Foto Dokumentasi</strong><small>Minimal 1 foto · maksimal {{ $maxFoto }}</small></div>
                             </div>
                             <div class="documentation-list">
                                 @foreach($existingPhotos as $photo)
@@ -131,7 +119,7 @@
 
         <div class="pf-actions">
             <a class="pf-btn-ghost" href="{{ route('petugas.honor.index', $penugasan) }}"><i class="bi bi-arrow-left"></i><span class="pf-btn-label">Batal</span></a>
-            <button type="submit" class="pf-btn-primary" @disabled($hargaSatuan <= 0)><i class="bi bi-send-fill"></i>{{ $progress->exists ? 'Simpan Perubahan' : 'Simpan Progress' }}</button>
+            <button type="submit" class="pf-btn-primary"><i class="bi bi-send-fill"></i>{{ $progress->exists ? 'Simpan Perubahan' : 'Simpan Laporan' }}</button>
         </div>
     </form>
 </div>
@@ -144,13 +132,6 @@
     if (!form) return;
     const MAX_PHOTOS = {{ $maxFoto }};
     const MAX_BYTES = 250 * 1024;
-
-    /* ---------- perolehan otomatis ---------- */
-    const jumlah = document.getElementById('jumlah');
-    const prev = document.getElementById('nominal-preview');
-    const harga = parseFloat(prev.dataset.harga || '0');
-    const calc = () => { prev.textContent = 'Rp ' + Math.round((parseInt(jumlah.value, 10) || 0) * harga).toLocaleString('id-ID'); };
-    jumlah.addEventListener('input', calc); calc();
 
     /* ---------- penghitung karakter ---------- */
     form.querySelectorAll('textarea[data-counter]').forEach(area => {
@@ -622,7 +603,7 @@
         row.querySelector('.documentation-remove').addEventListener('click', () => { row.remove(); showPhotoMessage(''); });
         targetList.appendChild(row);
     }
-    
+
     docAddButtons.forEach(button => button.addEventListener('click', () => addDocumentationRow(button.dataset.addDocumentation)));
 
     form.querySelectorAll('.documentation-existing input[type=checkbox]').forEach(box => {
@@ -643,7 +624,7 @@
     form.addEventListener('submit', event => {
         if (form.querySelector('.new-documentation-row.is-processing')) {
             event.preventDefault();
-            showPhotoMessage('Tunggu sampai proses foto selesai sebelum menyimpan progress.');
+            showPhotoMessage('Tunggu sampai proses foto selesai sebelum menyimpan laporan.');
             return;
         }
     });

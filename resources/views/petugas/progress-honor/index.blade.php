@@ -1,47 +1,44 @@
 @extends('layouts.app')
-@section('title', 'Laporan Progress Honor')
+@section('title', 'Laporan Kegiatan')
 @section('content')
-@php $rp = fn ($n) => 'Rp ' . number_format((float) $n, 0, ',', '.'); @endphp
+@php $satuan = $honor?->satuan ?: 'satuan'; @endphp
 
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
     <div>
         <a class="btn btn-sm btn-outline-primary mb-3" href="{{ route('petugas.sub-kegiatan.index', ['kegiatan' => $penugasan->kegiatan_id, 'role' => $penugasan->role]) }}">
             <i class="bi bi-arrow-left me-1"></i>Kembali ke Sub Kegiatan
         </a>
-        <span class="page-eyebrow d-block">LAPORAN PROGRESS HONOR</span>
+        <span class="page-eyebrow d-block">LAPORAN KEGIATAN</span>
         <h2 class="mb-1">{{ $penugasan->kegiatan->nama_kegiatan }}</h2>
         <div class="fw-semibold text-primary mb-1"><i class="bi bi-diagram-3 me-1"></i>{{ $penugasan->subKegiatan->nama_sub_kegiatan }}</div>
         <div class="text-secondary small"><i class="bi bi-person-badge me-1"></i>{{ $penugasan->role }} · {{ $penugasan->kecamatan->nama_kecamatan ?? '' }}</div>
     </div>
     @if($canWrite)
-        <a class="btn btn-success" href="{{ route('petugas.honor.create', $penugasan) }}"><i class="bi bi-plus-lg me-1"></i>Input Laporan Progress</a>
+        <a class="btn btn-success" href="{{ route('petugas.honor.create', $penugasan) }}"><i class="bi bi-plus-lg me-1"></i>Tambah Laporan</a>
     @else
         <span class="badge text-bg-secondary p-2"><i class="bi bi-eye me-1"></i>Mode lihat saja — kegiatan nonaktif</span>
     @endif
 </div>
 
 @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
-@if(!($honor?->harga_satuan > 0))<div class="alert alert-warning">Harga satuan honor belum diatur oleh admin, sehingga perolehan belum bisa dihitung.</div>@endif
 
 <div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3"><div class="card p-3 h-100"><span class="muted-label">TARGET</span><strong class="fs-4">{{ number_format($ringkasan['target'], 0, ',', '.') }}</strong><small class="text-secondary">{{ $honor?->satuan ?? 'satuan' }}</small></div></div>
-    <div class="col-6 col-lg-3"><div class="card p-3 h-100"><span class="muted-label">TERCAPAI</span><strong class="fs-4">{{ number_format($ringkasan['tercapai'], 0, ',', '.') }}</strong><small class="text-secondary">{{ $ringkasan['sisa'] !== null ? 'sisa ' . number_format($ringkasan['sisa'], 0, ',', '.') : 'tanpa batas target' }}</small></div></div>
-    <div class="col-6 col-lg-3"><div class="card p-3 h-100"><span class="muted-label">HARGA SATUAN</span><strong class="fs-4">{{ $rp($honor?->harga_satuan ?? 0) }}</strong><small class="text-secondary">per {{ $honor?->satuan ?? 'satuan' }}</small></div></div>
-    <div class="col-6 col-lg-3"><div class="card p-3 h-100 border-success"><span class="muted-label">TOTAL PEROLEHAN</span><strong class="fs-4 text-success">{{ $rp($ringkasan['total_nominal']) }}</strong><small class="text-secondary">dari laporan yang tersimpan</small></div></div>
+    <div class="col-12 col-md-4"><div class="card p-3 h-100"><span class="muted-label">TARGET</span><strong class="fs-4">{{ number_format($ringkasan['target'], 0, ',', '.') }}</strong><small class="text-secondary">{{ $satuan }}</small></div></div>
+    <div class="col-6 col-md-4"><div class="card p-3 h-100"><span class="muted-label">SUDAH DIKERJAKAN</span><strong class="fs-4">{{ number_format($ringkasan['tercapai'], 0, ',', '.') }}</strong><small class="text-secondary">{{ $satuan }}</small></div></div>
+    <div class="col-6 col-md-4"><div class="card p-3 h-100"><span class="muted-label">SISA TARGET</span><strong class="fs-4">{{ $ringkasan['sisa'] !== null ? number_format($ringkasan['sisa'], 0, ',', '.') : '-' }}</strong><small class="text-secondary">{{ $ringkasan['sisa'] !== null ? $satuan : 'tanpa batas target' }}</small></div></div>
 </div>
 
 <div class="card mb-4">
-    <div class="p-3 p-lg-4 pb-0"><span class="muted-label">CATATAN KEGIATAN</span><h5 class="mb-1">Riwayat Laporan Progress</h5></div>
+    <div class="p-3 p-lg-4 pb-0"><span class="muted-label">CATATAN KEGIATAN</span><h5 class="mb-1">Riwayat Laporan</h5></div>
     <div class="table-responsive">
         <table class="table align-middle mb-0" style="table-layout:auto">
-            <thead><tr><th>Tanggal</th><th>Laporan</th><th class="text-end">Jumlah</th><th class="text-end">Perolehan</th><th class="text-center">Foto</th><th class="text-center">Aksi</th></tr></thead>
+            <thead><tr><th>Tanggal</th><th>Laporan</th><th class="text-end">Jumlah</th><th class="text-center">Foto</th><th class="text-center">Aksi</th></tr></thead>
             <tbody>
             @forelse($riwayat as $r)
                 <tr>
                     <td class="text-nowrap">{{ $r->tanggal->locale('id')->translatedFormat('l, d/m/Y') }}</td>
                     <td style="min-width:240px;max-width:420px;white-space:normal;overflow-wrap:anywhere;word-break:break-word">{!! nl2br(e($r->laporan)) !!}</td>
-                    <td class="text-end text-nowrap">{{ number_format($r->jumlah, 0, ',', '.') }} {{ $honor?->satuan }}</td>
-                    <td class="text-end text-nowrap fw-semibold">{{ $rp($r->nominal) }}</td>
+                    <td class="text-end text-nowrap">{{ number_format($r->jumlah, 0, ',', '.') }} {{ $satuan }}</td>
                     <td class="text-center">{{ $r->foto_count }}</td>
                     <td class="text-center text-nowrap">
                         @if($canWrite)
@@ -53,7 +50,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="6"><div class="empty-state py-4 text-center"><strong>Belum ada laporan progress</strong><p class="mb-0 text-secondary">Laporan yang kamu simpan akan tampil di sini.</p></div></td></tr>
+                <tr><td colspan="5"><div class="empty-state py-4 text-center"><strong>Belum ada laporan</strong><p class="mb-0 text-secondary">Laporan yang kamu simpan akan tampil di sini.</p></div></td></tr>
             @endforelse
             </tbody>
         </table>
