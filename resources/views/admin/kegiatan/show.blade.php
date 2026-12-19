@@ -63,7 +63,7 @@
         {{-- PILIH JENIS PENGATURAN --}}
         <div class="col-12">
             <label class="form-label fw-semibold" for="jenis_pengaturan_baru">
-                Jenis Pengaturan
+                Jenis Kegiatan
             </label>
 
 
@@ -72,8 +72,7 @@
                 name="jenis_pengaturan"
                 required>
 
-
-                <option value="">Pilih Jenis Pengaturan</option>
+                <option value="">Pilih Jenis Kegiatan</option>
                 <option value="translok">Translok</option>
                 <option value="honor">Honor</option>
                 <option value="honor-translok">Honor & Translok</option>
@@ -228,7 +227,7 @@
                             class="form-control"
                             name="honor[satuan]"
                             maxlength="100"
-                            placeholder="Contoh: Rumah Tangga"
+                            placeholder="Contoh: Dokumen"
                             disabled
                         >
                     </div>
