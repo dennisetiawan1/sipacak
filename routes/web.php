@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\{
 
 use App\Http\Controllers\Admin\{
     BastController,
+    DaftarHonorController,
     DashboardController as AdminDashboard,
     HonorMonitoringController,
     PetugasController as AdminPetugasController,
@@ -364,6 +365,16 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/kegiatan/{kegiatan}/bast/{bast}/download', [BastController::class, 'download'])
                 ->name('bast.download');
+
+            //Daftar pdf honor 
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'index'])
+                ->name('daftar-honor.index'); 
+            
+            Route::put('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'update']) 
+                ->name('daftar-honor.update'); 
+            
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor/pdf', [DaftarHonorController::class, 'pdf']) 
+                ->name('daftar-honor.pdf');
 
 
             // Monitoring Honor
