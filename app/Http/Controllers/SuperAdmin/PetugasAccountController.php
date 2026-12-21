@@ -36,7 +36,7 @@ class PetugasAccountController extends Controller
         if ($password === 'default') $query->whereHas('user', fn ($q) => $q->where('must_change_password', true));
         if ($password === 'updated') $query->whereHas('user', fn ($q) => $q->where('must_change_password', false));
 
-        $petugas = $query->orderByDesc('id')->paginate(20)->withQueryString();
+        $petugas = $query->orderByDesc('id')->paginate(10)->withQueryString();
         return view('super-admin.petugas.index', compact('petugas', 'search', 'jenis', 'biodata', 'password'));
     }
 }

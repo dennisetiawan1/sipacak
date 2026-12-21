@@ -28,8 +28,9 @@
     <link href="{{ asset('assets/css/sipacak-ui-fix.css') }}?v={{ @filemtime(public_path('assets/css/sipacak-ui-fix.css')) }}" rel="stylesheet">
 @endunless
     <link href="{{ asset('assets/css/sipacak-mobile-global.css') }}?v=20261203-mobile-v3" rel="stylesheet">
+    <link href="{{ asset('assets/css/super-admin.css') }}?v=20261221-sa-v3" rel="stylesheet">
 </head>
-<body class="{{ $isAuth ? 'auth-body' : (auth()->check() && auth()->user()->role === 'petugas' ? 'petugas-app' : '') }}">
+<body class="{{ $isAuth ? 'auth-body' : (auth()->check() && auth()->user()->role === 'petugas' ? 'petugas-app' : (auth()->check() && auth()->user()->role === 'super_admin' ? 'super-admin-app' : '')) }}">
 @if(auth()->check() && auth()->user()->role === 'admin')
 <div class="admin-shell admin-shell-no-sidebar">
     <div class="admin-main admin-main-full">

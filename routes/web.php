@@ -50,6 +50,9 @@ use App\Http\Controllers\OperatorAdmin\{
 // HOME
 // =====================================================
 
+use App\Http\Controllers\SuperAdmin\SkPelaksanaanController;
+use App\Http\Controllers\SuperAdmin\AdministrasiTahunanController;
+
 Route::get('/', fn () => redirect()->route('login'))->name('home');
 
 
@@ -136,6 +139,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/petugas/onboarding/profile', [OnboardingController::class, 'updateProfile'])
             ->name('petugas.onboarding.profile.update');
 
+        Route::get('/petugas/onboarding/photo', [OnboardingController::class, 'photo'])->middleware(['role:petugas', 'petugas.onboarding'])->name('petugas.onboarding.photo');
+        Route::post('/petugas/onboarding/photo', [OnboardingController::class, 'updatePhoto'])->middleware(['role:petugas', 'petugas.onboarding'])->name('petugas.onboarding.photo.update');
+
         Route::get('/petugas/onboarding/password', [OnboardingController::class, 'password'])
             ->name('petugas.onboarding.password');
 
@@ -167,6 +173,30 @@ Route::middleware('auth')->group(function () {
             Route::get('/periode/{periode}', [PeriodeTahunanController::class, 'show'])
                 ->name('periode.show');
 
+            Route::get('/periode/{periode}/administrasi', [AdministrasiTahunanController::class, 'edit'])
+                ->name('periode.administrasi.edit');
+            Route::put('/periode/{periode}/administrasi', [AdministrasiTahunanController::class, 'update'])
+                ->name('periode.administrasi.update');
+            Route::get('/periode/{periode}/bast', [AdministrasiTahunanController::class, 'bast'])
+                ->name('periode.bast');
+            Route::get('/periode/{periode}/sk', [SkPelaksanaanController::class, 'index'])
+                ->name('periode.sk.index');
+            Route::get('/periode/{periode}/sk/create', [SkPelaksanaanController::class, 'create'])
+                ->name('periode.sk.create');
+            Route::post('/periode/{periode}/sk', [SkPelaksanaanController::class, 'store'])
+                ->name('periode.sk.store');
+            Route::get('/periode/{periode}/sk/{sk}', [SkPelaksanaanController::class, 'show'])
+                ->name('periode.sk.show');
+            Route::get('/periode/{periode}/sk/{sk}/edit', [SkPelaksanaanController::class, 'edit'])
+                ->name('periode.sk.edit');
+            Route::put('/periode/{periode}/sk/{sk}', [SkPelaksanaanController::class, 'update'])
+                ->name('periode.sk.update');
+            Route::delete('/periode/{periode}/sk/{sk}', [SkPelaksanaanController::class, 'destroy'])
+                ->name('periode.sk.destroy');
+            Route::get('/periode/{periode}/sk/{sk}/pdf', [SkPelaksanaanController::class, 'pdf'])
+                ->name('periode.sk.pdf');
+
+
             Route::get('/periode/{periode}/petugas/{petugas}/edit', [PeriodePetugasController::class, 'edit'])
                 ->name('periode.petugas.edit');
 
@@ -179,10 +209,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/periode/{periode}/import/{jenis}', [PetugasImportController::class, 'create'])
                 ->whereIn('jenis', ['mitra', 'organik'])
                 ->name('import.create');
-
-            Route::get('/periode/{periode}/import/{jenis}/template', [PetugasImportController::class, 'template'])
-                ->whereIn('jenis', ['mitra', 'organik'])
-                ->name('import.template');
 
             Route::post('/periode/{periode}/import/{jenis}/preview', [PetugasImportController::class, 'preview'])
                 ->whereIn('jenis', ['mitra', 'organik'])
