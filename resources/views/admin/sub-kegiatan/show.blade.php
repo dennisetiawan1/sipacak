@@ -113,7 +113,14 @@
                 </span>
                 <i class="bi bi-chevron-right sd-arrow"></i>
             </a>
-
+        <a class="sd-action" href="{{ route('admin.daftar-honor.index', [$kegiatan, $subKegiatan]) }}">
+            <span class="sd-icon orange"><i class="bi bi-journal-text"></i></span>
+            <span>
+                <strong>Kelola Daftar Honor</strong>
+                <small>Atur kop anggaran, lihat rekap honor, dan unduh PDF Daftar Honor.</small>
+            </span>
+            <i class="bi bi-chevron-right sd-arrow"></i>
+        </a>
         @else
 
             {{-- Modul khusus Translok --}}
