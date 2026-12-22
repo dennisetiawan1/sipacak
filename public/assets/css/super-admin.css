@@ -72,3 +72,128 @@ body.super-admin-app .app-navbar{background:#1c3047!important}
 
 /* Period navigation and search refresh */
 .sa-page-topbar{display:flex;align-items:center}.sa-back-dashboard{display:inline-flex;align-items:center;min-height:40px;padding:9px 14px;background:#fff;border:1px solid #d0d5dd;color:#344054;text-decoration:none;font-weight:750;border-radius:10px}.sa-back-dashboard:hover{background:#f8fafc;color:#182b42}.sa-search-form{width:min(100%,500px);display:flex;flex-direction:column;gap:7px}.sa-search-form .form-label{font-size:.78rem;font-weight:800;color:#475467;margin:0}.sa-search-control{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:stretch;min-height:48px;border:1px solid #d0d5dd;border-radius:12px;background:#fff;overflow:hidden}.sa-search-control:focus-within{border-color:#e6a34c;box-shadow:0 0 0 3px rgba(233,138,28,.12)}.sa-search-icon{display:grid;place-items:center;color:#667085;background:#f8fafc}.sa-search-control .form-control{height:48px;min-height:48px;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0 12px;font-size:.9rem}.sa-search-control .btn{min-height:48px;border:0;border-radius:0!important;padding:0 22px;font-weight:750;background:#25364b}.sa-clear-search{align-self:flex-start;font-size:.78rem;font-weight:700;color:#9a5b13;text-decoration:none}@media(max-width:767.98px){.sa-search-form{width:100%}.sa-search-control{grid-template-columns:40px minmax(0,1fr) 68px}.sa-search-control .form-control{font-size:.82rem;padding:0 9px}.sa-search-control .btn{padding:0 10px;font-size:.82rem}}
+
+
+/* Super Admin workspace polish: consistent spacing, alignment and responsive forms */
+body.super-admin-app .app-container{box-sizing:border-box}
+body.super-admin-app .sa-page{width:100%;max-width:1440px;margin:0 auto;padding:0 2px 30px;box-sizing:border-box}
+body.super-admin-app .sa-page :where(h1,h2,h3,h4,h5,p){overflow-wrap:anywhere}
+body.super-admin-app .sa-page :where(.card,.sa-import-card,.sa-period-card,.sa-empty-state){margin-bottom:0}
+body.super-admin-app .sa-page .mb-4{margin-bottom:1.35rem!important}
+body.super-admin-app .sa-page .mb-3{margin-bottom:1rem!important}
+body.super-admin-app .sa-page .form-label{display:block;margin-bottom:.45rem;font-size:.84rem;font-weight:700;color:#344054}
+body.super-admin-app .sa-page .form-control,body.super-admin-app .sa-page .form-select{min-height:43px;border:1px solid #d0d5dd;border-radius:10px;padding:.58rem .8rem;box-shadow:none}
+body.super-admin-app .sa-page .form-control:focus,body.super-admin-app .sa-page .form-select:focus{border-color:#e6a34c;box-shadow:0 0 0 3px rgba(230,163,76,.14)}
+body.super-admin-app .sa-page .btn{border-radius:9px;font-weight:650;line-height:1.35}
+body.super-admin-app .sa-page .alert{border-radius:12px;margin:0 0 18px}
+body.super-admin-app .sa-page .table-responsive{max-width:100%;margin-bottom:0}
+body.super-admin-app .sa-page .table{vertical-align:middle}
+body.super-admin-app .sa-page .pagination{margin-top:16px;margin-bottom:0;gap:5px}
+body.super-admin-app .sa-page .pagination .page-link{min-width:34px;text-align:center;border-radius:8px!important}
+body.super-admin-app .sa-page .modal-dialog{max-width:min(760px,calc(100% - 24px))}
+body.super-admin-app .sa-page .modal-content{border:1px solid #e7eaf0;border-radius:18px;box-shadow:0 22px 70px rgba(16,24,40,.18)}
+body.super-admin-app .sa-page .modal-header,body.super-admin-app .sa-page .modal-footer{padding:17px 22px}
+body.super-admin-app .sa-page .modal-body{padding:22px}
+body.super-admin-app .sa-page .modal-footer{gap:8px}
+body.super-admin-app .sa-period-workspace .sa-list-heading{gap:18px}
+body.super-admin-app .sa-period-workspace .sa-search-form{flex:0 1 560px;max-width:560px}
+body.super-admin-app .sa-period-workspace .sa-search-control{width:100%;min-width:0}
+body.super-admin-app .sa-period-workspace .sa-kind-switch a{display:inline-flex;align-items:center;justify-content:center;gap:5px;text-decoration:none}
+body.super-admin-app .sa-period-workspace .sa-kind-switch a span{margin-left:3px}
+body.super-admin-app .sa-period-workspace .sa-import-card{min-width:0}
+body.super-admin-app .sa-period-workspace .sa-table-title{gap:12px}
+body.super-admin-app .sa-period-workspace .sa-table-title>div{min-width:0}
+body.super-admin-app .sa-period-workspace .sa-footnote{margin-top:14px;line-height:1.6}
+@media(max-width:767.98px){
+ body.super-admin-app .sa-page{padding:0 0 22px}
+ body.super-admin-app .sa-page .modal-body{padding:16px}
+ body.super-admin-app .sa-page .modal-header,body.super-admin-app .sa-page .modal-footer{padding:14px 16px}
+ body.super-admin-app .sa-period-workspace .sa-list-heading{padding:17px 15px;gap:14px}
+ body.super-admin-app .sa-period-workspace .sa-search-form{max-width:none;flex-basis:auto}
+ body.super-admin-app .sa-period-workspace .sa-search-control{grid-template-columns:38px minmax(0,1fr) 76px}
+ body.super-admin-app .sa-period-workspace .sa-search-control .form-select{grid-column:1/-1;border-top:1px solid #e5e7eb!important}
+ body.super-admin-app .sa-period-workspace .sa-kind-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 15px;gap:8px}
+ body.super-admin-app .sa-period-workspace .sa-kind-switch .btn{width:100%;min-width:0;padding:9px 7px;font-size:.8rem}
+ body.super-admin-app .sa-period-workspace .sa-import-card{grid-template-columns:44px minmax(0,1fr);padding:15px}
+ body.super-admin-app .sa-period-workspace .sa-import-icon{width:42px;height:42px}
+}
+@media(max-width:380px){body.super-admin-app .sa-period-workspace .sa-kind-switch{grid-template-columns:1fr}body.super-admin-app .sa-period-workspace .sa-search-control{grid-template-columns:34px minmax(0,1fr) 68px}}
+
+/* FINAL FIX 2026-12-22: filter bar daftar petugas + form materi SK */
+body.super-admin-app .sa-period-workspace .sa-list-heading{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    align-items:start!important;
+    gap:16px!important;
+    padding:24px 26px!important;
+}
+body.super-admin-app .sa-period-workspace .sa-list-heading>div{min-width:0!important}
+body.super-admin-app .sa-period-workspace .sa-search-form{
+    width:100%!important;max-width:none!important;min-width:0!important;flex:1 1 100%!important;
+    display:flex!important;flex-direction:column!important;gap:8px!important;margin:0!important;
+}
+body.super-admin-app .sa-period-workspace .sa-search-form .form-label{margin:0!important;font-size:.82rem!important;font-weight:750!important;color:#475467!important}
+body.super-admin-app .sa-period-workspace .sa-search-control{
+    display:grid!important;grid-template-columns:48px minmax(180px,1fr) minmax(190px,230px) 142px!important;
+    align-items:stretch!important;gap:8px!important;width:100%!important;min-width:0!important;min-height:54px!important;
+    border:0!important;border-radius:0!important;background:transparent!important;overflow:visible!important;box-shadow:none!important;
+}
+body.super-admin-app .sa-period-workspace .sa-search-icon{
+    display:grid!important;place-items:center!important;min-width:0!important;min-height:54px!important;
+    border:1px solid #d9dee7!important;border-radius:12px!important;background:#f8fafc!important;color:#8a6a3e!important;font-size:1rem!important;
+}
+body.super-admin-app .sa-period-workspace .sa-search-control input.form-control{
+    display:block!important;width:100%!important;min-width:0!important;height:54px!important;min-height:54px!important;
+    padding:0 16px!important;border:1px solid #d9dee7!important;border-radius:12px!important;background:#fff!important;
+    color:#344054!important;font-size:.9rem!important;box-shadow:none!important;
+}
+body.super-admin-app .sa-period-workspace .sa-search-control input.form-control::placeholder{color:#98a2b3!important;opacity:1}
+body.super-admin-app .sa-period-workspace .sa-search-control select.form-select{
+    display:block!important;width:100%!important;min-width:0!important;height:54px!important;min-height:54px!important;
+    padding:0 38px 0 14px!important;border:1px solid #d9dee7!important;border-radius:12px!important;background-color:#fff!important;
+    color:#344054!important;font-size:.9rem!important;box-shadow:none!important;
+}
+body.super-admin-app .sa-period-workspace .sa-search-control button.btn{
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;
+    min-height:54px!important;padding:0 18px!important;border:1px solid #26394f!important;border-radius:12px!important;
+    background:#26394f!important;color:#fff!important;font-size:.9rem!important;font-weight:750!important;white-space:nowrap!important;
+}
+body.super-admin-app .sa-period-workspace .sa-search-control button.btn:hover{background:#1c2d41!important}
+body.super-admin-app .sa-period-workspace .sa-clear-search{margin-top:1px!important}
+
+/* SK form: keep every field and action inside its own card and prevent cramped rows */
+body.super-admin-app .sa-sk-form-page{width: min(100% - 40px, 1080px)!important;max-width:1080px!important;margin:0 auto!important;padding:8px 0 42px!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-heading{padding:25px 28px!important;margin:0 0 20px!important;border-radius:16px!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-form{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:18px!important;width:100%!important;min-width:0!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-section{display:block!important;width:100%!important;min-width:0!important;padding:23px 25px!important;margin:0!important;border:1px solid #e5e9ef!important;border-radius:16px!important;background:#fff!important;box-shadow:0 5px 18px rgba(16,24,40,.045)!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-section-heading{display:grid!important;grid-template-columns:42px minmax(0,1fr) auto!important;align-items:center!important;gap:14px!important;margin:0 0 20px!important;padding:0 0 15px!important;border-bottom:1px solid #eef0f3!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-step{width:42px!important;height:42px!important;border-radius:12px!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-section-heading h2{margin:0 0 5px!important;font-size:1.08rem!important;line-height:1.35!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-section-heading p{margin:0!important;line-height:1.5!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-add{min-height:40px!important;padding:9px 14px!important;border-radius:10px!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-repeat-list{display:grid!important;gap:12px!important;width:100%!important;min-width:0!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-repeat-row{display:grid!important;grid-template-columns:42px minmax(0,1fr) 40px!important;align-items:start!important;gap:13px!important;width:100%!important;min-width:0!important;padding:14px!important;border:1px solid #e9edf2!important;border-radius:12px!important;background:#fbfcfe!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-row-field{min-width:0!important;width:100%!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-row-field textarea{width:100%!important;min-width:0!important;min-height:100px!important;line-height:1.6!important}
+body.super-admin-app .sa-sk-form-page #menimbang{min-height:150px!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-remove{width:40px!important;height:40px!important;min-height:40px!important;margin-top:24px!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-actions{display:flex!important;justify-content:flex-end!important;gap:10px!important;padding-top:4px!important}
+body.super-admin-app .sa-sk-form-page .sa-sk-actions .btn{min-width:145px!important;min-height:44px!important;border-radius:10px!important}
+@media(max-width:767.98px){
+ body.super-admin-app .sa-period-workspace .sa-list-heading{padding:18px 15px!important;gap:13px!important}
+ body.super-admin-app .sa-period-workspace .sa-search-control{grid-template-columns:42px minmax(0,1fr)!important;gap:8px!important}
+ body.super-admin-app .sa-period-workspace .sa-search-control .form-control{grid-column:2!important}
+ body.super-admin-app .sa-period-workspace .sa-search-control .form-select{grid-column:1/-1!important}
+ body.super-admin-app .sa-period-workspace .sa-search-control button.btn{grid-column:1/-1!important}
+ body.super-admin-app .sa-sk-form-page{width:calc(100% - 28px)!important;padding-top:4px!important}
+ body.super-admin-app .sa-sk-form-page .sa-sk-heading{padding:19px 17px!important}
+ body.super-admin-app .sa-sk-form-page .sa-sk-section{padding:18px 14px!important}
+ body.super-admin-app .sa-sk-form-page .sa-sk-section-heading{grid-template-columns:36px minmax(0,1fr)!important;gap:10px!important;margin-bottom:15px!important}
+ body.super-admin-app .sa-sk-form-page .sa-sk-step{width:36px!important;height:36px!important}
+ body.super-admin-app .sa-sk-form-page .sa-sk-section-heading .sa-sk-add{grid-column:2!important;justify-self:start!important;margin-top:3px!important}
+ body.super-admin-app .sa-sk-form-page .sa-sk-repeat-row{grid-template-columns:34px minmax(0,1fr) 34px!important;gap:8px!important;padding:10px!important}
+ body.super-admin-app .sa-sk-form-page .sa-sk-row-field textarea{min-height:115px!important}
+ body.super-admin-app .sa-sk-form-page .sa-sk-remove{width:34px!important;height:34px!important;min-height:34px!important;margin-top:23px!important}
+ body.super-admin-app .sa-sk-form-page .sa-sk-actions{display:grid!important;grid-template-columns:1fr!important;gap:9px!important}
+ body.super-admin-app .sa-sk-form-page .sa-sk-actions .btn{width:100%!important}
+}

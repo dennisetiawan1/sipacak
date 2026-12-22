@@ -114,7 +114,26 @@
                 <i class="bi bi-chevron-right sd-arrow"></i>
             </a>
 
+            <a class="sd-action" href="{{ route('admin.daftar-honor.index', [$kegiatan, $subKegiatan]) }}">
+                <span class="sd-icon orange"><i class="bi bi-journal-text"></i></span>
+                <span>
+                    <strong>Kelola Daftar Honor</strong>
+                    <small>Atur kop anggaran, lihat rekap honor, dan unduh PDF Daftar Honor.</small>
+                </span>
+                <i class="bi bi-chevron-right sd-arrow"></i>
+            </a>
+
         @else
+
+            {{-- Kelola Daftar Translok --}}
+            <a class="sd-action" href="{{ route('admin.daftar-translok.index', [$kegiatan, $subKegiatan]) }}">
+                <span class="sd-icon orange"><i class="bi bi-journal-text"></i></span>
+                <span>
+                    <strong>Kelola Daftar Translok</strong>
+                    <small>Atur identitas dan anggaran, lihat rincian pengeluaran riil, serta unduh PDF Daftar Translok.</small>
+                </span>
+                <i class="bi bi-chevron-right sd-arrow"></i>
+            </a>
 
             {{-- Modul khusus Translok --}}
             <a class="sd-action" href="{{ route('admin.monitoring.index', $kegiatan) }}?sub_kegiatan_id={{ $subKegiatan->id }}">

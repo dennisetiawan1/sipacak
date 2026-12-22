@@ -28,9 +28,14 @@ class PeriodeTahunanController extends Controller
             ->groupBy('periode_petugas.jenis_petugas')->pluck('total', 'jenis_petugas');
 
         $search = trim((string) $request->query('q', ''));
-        $build = function (string $jenis) use ($periode, $search) {
+        $jenis = in_array($request->query('jenis'), ['mitra', 'organik_bps'], true)
+            ? $request->query('jenis') : 'mitra';
+        $status = in_array($request->query('status'), ['aktif', 'belum_lengkap', 'password_awal'], true)
+            ? $request->query('status') : 'semua';
+
+        $build = function (string $jenisPetugas) use ($periode, $search, $status) {
             $query = $periode->petugas()
-                ->wherePivot('jenis_petugas', $jenis)
+                ->wherePivot('jenis_petugas', $jenisPetugas)
                 ->with(['user:id,name,username,email,role,created_at,onboarding_required,must_change_password,profile_completed_at']);
             if ($search !== '') {
                 $query->where(function ($q) use ($search) {
@@ -44,6 +49,20 @@ class PeriodeTahunanController extends Controller
                             ->orWhere('username', 'like', "%{$search}%"));
                 });
             }
+            if ($status !== 'semua') {
+                $query->whereHas('user', function ($userQuery) use ($status) {
+                    if ($status === 'belum_lengkap') {
+                        $userQuery->where('onboarding_required', true);
+                    } elseif ($status === 'password_awal') {
+                        $userQuery->where('must_change_password', true);
+                    } else {
+                        $userQuery->where('onboarding_required', false)
+                            ->where(function ($q) {
+                                $q->where('must_change_password', false)->orWhereNull('must_change_password');
+                            });
+                    }
+                });
+            }
             return $query->orderBy('nama_lengkap');
         };
 
@@ -52,7 +71,7 @@ class PeriodeTahunanController extends Controller
         // Alias untuk kompatibilitas dengan view lama yang mungkin masih memakai $petugas.
         $petugas = $mitra;
 
-        return view('super-admin.periode.show', compact('periode', 'counts', 'mitra', 'organik', 'petugas', 'search'));
+        return view('super-admin.periode.show', compact('periode', 'counts', 'mitra', 'organik', 'petugas', 'search', 'jenis', 'status'));
     }
 
 }

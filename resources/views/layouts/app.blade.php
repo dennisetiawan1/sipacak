@@ -28,7 +28,8 @@
     <link href="{{ asset('assets/css/sipacak-ui-fix.css') }}?v={{ @filemtime(public_path('assets/css/sipacak-ui-fix.css')) }}" rel="stylesheet">
 @endunless
     <link href="{{ asset('assets/css/sipacak-mobile-global.css') }}?v=20261203-mobile-v3" rel="stylesheet">
-    <link href="{{ asset('assets/css/super-admin.css') }}?v=20261221-sa-v3" rel="stylesheet">
+    <link href="{{ asset('assets/css/super-admin.css') }}?v=20261221-sa-v4" rel="stylesheet">
+    <link href="{{ asset('assets/css/sipacak-profile-photo.css') }}?v=20261222-photo-v1" rel="stylesheet">
 </head>
 <body class="{{ $isAuth ? 'auth-body' : (auth()->check() && auth()->user()->role === 'petugas' ? 'petugas-app' : (auth()->check() && auth()->user()->role === 'super_admin' ? 'super-admin-app' : '')) }}">
 @if(auth()->check() && auth()->user()->role === 'admin')
@@ -64,7 +65,16 @@
                     <span class="profile-name">{{ auth()->user()->name }}</span>
                     <span class="profile-role">{{ auth()->user()->role }}</span>
                 </span>
-                <span class="profile-avatar"><i class="bi bi-person-fill"></i></span>
+                <span class="profile-avatar" aria-label="Foto profil {{ auth()->user()->name }}">
+                    @if(auth()->user()->role === 'petugas' && auth()->user()->profile_photo_path)
+                        <img src="{{ route('profile.photo') }}?v={{ auth()->user()->updated_at?->timestamp ?? auth()->id() }}"
+                             alt="Foto profil"
+                             onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                        <i class="bi bi-person-fill" hidden></i>
+                    @else
+                        <i class="bi bi-person-fill"></i>
+                    @endif
+                </span>
             </button>
             <div class="dropdown-menu dropdown-menu-end profile-dropdown">
                 <div class="profile-dropdown-head">
