@@ -403,6 +403,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor/pdf', [DaftarHonorController::class, 'pdf']) 
                 ->name('daftar-honor.pdf');
 
+
             // Perjanjian Kerja
             Route::get('/kegiatan/{kegiatan}/perjanjian', [PerjanjianKerjaController::class, 'index'])
                 ->name('perjanjian.index');
@@ -419,6 +420,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/kegiatan/{kegiatan}/perjanjian/{perjanjian}/download', [PerjanjianKerjaController::class, 'download'])
                 ->name('perjanjian.download');
 
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor/rekap-pdf',[DaftarHonorController::class, 'pdfRekap'])
+                ->name('daftar-honor.pdf-rekap');
 
             // Monitoring Honor
             Route::get('/kegiatan/{kegiatan}/monitoring-honor', [HonorMonitoringController::class, 'index'])
