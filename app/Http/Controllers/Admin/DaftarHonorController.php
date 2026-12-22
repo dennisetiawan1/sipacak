@@ -24,6 +24,7 @@ class DaftarHonorController extends Controller
         $this->guard($kegiatan, $subKegiatan);
 
         $bulan = $this->bulan($request);
+
         $daftar = $service->daftar($subKegiatan);
 
         $c = $service->content(
@@ -32,7 +33,7 @@ class DaftarHonorController extends Controller
             $bulan
         );
 
-        // Pilihan anggaran dari Service.
+        // Dropdown bertingkat dari Service.
         $pilihan = $service->pilihanAnggaran();
 
         // Nilai anggaran yang sudah tersimpan.
@@ -68,41 +69,18 @@ class DaftarHonorController extends Controller
         $this->guard($kegiatan, $subKegiatan);
 
         $data = $request->validate([
-            'nama_daftar' => [
-                'required',
-                'string',
-                'max:255',
-            ],
+            'nama_daftar' => ['required', 'string', 'max:255'],
 
+            // Dropdown anggaran.
             'program' => [
                 'nullable',
-                Rule::in(config('anggaran.program', [])),
+                Rule::in(array_keys($service->pilihanAnggaran())),
             ],
-
-            'aktivitas' => [
-                'nullable',
-                Rule::in(config('anggaran.aktivitas', [])),
-            ],
-
-            'kro' => [
-                'nullable',
-                Rule::in(config('anggaran.kro', [])),
-            ],
-
-            'ro' => [
-                'nullable',
-                Rule::in(config('anggaran.ro', [])),
-            ],
-
-            'komponen' => [
-                'nullable',
-                Rule::in(config('anggaran.komponen', [])),
-            ],
-
-            'mata_anggaran' => [
-                'nullable',
-                'string',
-            ],
+            'aktivitas' => ['nullable', 'string'],
+            'kro' => ['nullable', 'string'],
+            'ro' => ['nullable', 'string'],
+            'komponen' => ['nullable', 'string'],
+            'mata_anggaran' => ['nullable', 'string'],
 
             'tahun_anggaran' => [
                 'required',
@@ -111,75 +89,23 @@ class DaftarHonorController extends Controller
                 'max:2100',
             ],
 
-            'uraian' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-
-            'keterangan' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'pph21' => [
-                'nullable',
-                'numeric',
-                'min:0',
-            ],
-
-            'kota' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
-
-            'tanggal_dokumen' => [
-                'nullable',
-                'date',
-            ],
-
-            'ppk_nama' => [
-                'nullable',
-                'string',
-                'max:150',
-            ],
-
-            'ppk_nip' => [
-                'nullable',
-                'string',
-                'max:30',
-            ],
-
-            'bendahara_nama' => [
-                'nullable',
-                'string',
-                'max:150',
-            ],
-
-            'bendahara_nip' => [
-                'nullable',
-                'string',
-                'max:30',
-            ],
-
-            'pembuat_daftar' => [
-                'nullable',
-                'string',
-                'max:150',
-            ],
-
-            'pembuat_daftar_nip' => [
-                'nullable',
-                'string',
-                'max:30',
-            ],
+            'uraian' => ['required', 'string', 'max:255'],
+            'keterangan' => ['nullable', 'string', 'max:255'],
+            'pph21' => ['nullable', 'numeric', 'min:0'],
+            'kota' => ['nullable', 'string', 'max:100'],
+            'tanggal_dokumen' => ['nullable', 'date'],
+            'ppk_nama' => ['nullable', 'string', 'max:150'],
+            'ppk_nip' => ['nullable', 'string', 'max:30'],
+            'bendahara_nama' => ['nullable', 'string', 'max:150'],
+            'bendahara_nip' => ['nullable', 'string', 'max:30'],
+            'pembuat_daftar' => ['nullable', 'string', 'max:150'],
+            'pembuat_daftar_nip' => ['nullable', 'string', 'max:30'],
         ]);
 
         $data['pph21'] = $data['pph21'] ?? 0;
 
         $daftar = $service->daftar($subKegiatan);
+
         $daftar->fill($data)->save();
 
         return redirect()
@@ -208,7 +134,7 @@ class DaftarHonorController extends Controller
             $this->bulan($request)
         );
 
-        // PDF halaman 1: LANDSCAPE.
+        // Halaman 1: LANDSCAPE.
         $pdfHalaman1 = Pdf::loadView('pdf.daftar-honor', [
             'c' => $c,
             'halaman' => 1,
@@ -216,7 +142,7 @@ class DaftarHonorController extends Controller
             ->setPaper('a4', 'landscape')
             ->output();
 
-        // PDF halaman 2: PORTRAIT.
+        // Halaman 2: PORTRAIT.
         $pdfHalaman2 = Pdf::loadView('pdf.daftar-honor', [
             'c' => $c,
             'halaman' => 2,
@@ -257,8 +183,7 @@ class DaftarHonorController extends Controller
 
         return response($hasilPdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' =>
-                'attachment; filename="' . $namaFile . '"',
+            'Content-Disposition' => 'attachment; filename="' . $namaFile . '"',
         ]);
     }
 
@@ -270,12 +195,13 @@ class DaftarHonorController extends Controller
     ) {
         $this->guard($kegiatan, $subKegiatan);
 
-        // Mengambil seluruh periode tanpa filter bulan.
+        // Seluruh periode tanpa filter bulan.
         $c = $service->contentRekap(
             $subKegiatan,
             $service->daftar($subKegiatan)
         );
 
+        // Halaman 1: LANDSCAPE.
         $pdfHalaman1 = Pdf::loadView('pdf.rekap-honor', [
             'c' => $c,
             'halaman' => 1,
@@ -283,6 +209,7 @@ class DaftarHonorController extends Controller
             ->setPaper('a4', 'landscape')
             ->output();
 
+        // Halaman 2: PORTRAIT.
         $pdfHalaman2 = Pdf::loadView('pdf.rekap-honor', [
             'c' => $c,
             'halaman' => 2,
@@ -323,8 +250,7 @@ class DaftarHonorController extends Controller
 
         return response($hasilPdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' =>
-                'attachment; filename="' . $namaFile . '"',
+            'Content-Disposition' => 'attachment; filename="' . $namaFile . '"',
         ]);
     }
 
