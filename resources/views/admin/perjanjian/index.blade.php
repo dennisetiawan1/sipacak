@@ -21,23 +21,22 @@
         <ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
     </div>
 @endif
-@if(session('import_errors'))
+@if(session('generation_errors'))
     <div class="alert alert-warning">
         <strong>Rincian:</strong>
-        <ul class="mb-0 mt-1">@foreach(session('import_errors') as $e)<li>{{ $e }}</li>@endforeach</ul>
+        <ul class="mb-0 mt-1">@foreach(session('generation_errors') as $e)<li>{{ $e }}</li>@endforeach</ul>
     </div>
 @endif
 
 <div class="card p-3 p-lg-4 mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h5 class="mb-1">Unggah data perjanjian</h5>
-            <p class="text-secondary small mb-0">Unduh template dan isi pekerjaan dan alamat tiap petugas. Tanggal dan nomor perjanjian diatur di form. Honorarium dihitung otomatis dari volume penugasan dikali harga satuan honor. Mengunggah ulang mengganti seluruh data dan PDF sebelumnya.</p>
+            <h5 class="mb-1">Buat Perjanjian Kerja</h5>
+            <p class="text-secondary small mb-0">Data nama, alamat, dan pekerjaan diambil dari profil petugas. Daftar petugas dan honorarium diambil dari penugasan dan pengaturan honor.</p>
         </div>
-        <a class="btn btn-outline-primary" href="{{ route('admin.perjanjian.template', [$kegiatan, 'sub_kegiatan_id' => $subId]) }}"><i class="bi bi-download me-1"></i>Unduh template Excel</a>
     </div>
 
-    <form method="POST" action="{{ route('admin.perjanjian.import', $kegiatan) }}" enctype="multipart/form-data" class="row g-3">
+    <form method="POST" action="{{ route('admin.perjanjian.generate', $kegiatan) }}" class="row g-3">
         @csrf
         @if($subId)<input type="hidden" name="sub_kegiatan_id" value="{{ $subId }}">@endif
         <div class="col-md-6">
@@ -81,12 +80,8 @@
             <label class="form-label" for="nomor_awal">Nomor awal</label>
             <input type="number" min="1" step="1" id="nomor_awal" name="nomor_awal" class="form-control" value="{{ old('nomor_awal', $prefill['nomor_awal']) }}" required>
         </div>
-        <div class="col-12">
-            <label class="form-label">File Excel</label>
-            <input type="file" name="excel" class="form-control" accept=".xlsx,.xls" required>
-        </div>
         <div class="col-12 d-flex justify-content-end">
-            <button class="btn btn-primary" type="submit"><i class="bi bi-upload me-1"></i>Unggah dan buat PDF</button>
+            <button class="btn btn-primary" type="submit"><i class="bi bi-file-earmark-pdf me-1"></i>Buat Perjanjian dan PDF</button>
         </div>
     </form>
 </div>
@@ -111,7 +106,7 @@
                     <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('admin.perjanjian.download', [$kegiatan, $r]) }}"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a></td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="text-center text-secondary py-4">Belum ada data. Unggah Excel untuk membuat perjanjian.</td></tr>
+                <tr><td colspan="5" class="text-center text-secondary py-4">Belum ada perjanjian. Lengkapi data petugas dan buat dokumen di atas.</td></tr>
             @endforelse
             </tbody>
         </table>

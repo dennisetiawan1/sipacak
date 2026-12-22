@@ -111,6 +111,13 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
+    Route::get('/petugas/profil', [OnboardingController::class, 'editProfile'])
+        ->middleware('role:petugas')
+        ->name('petugas.profile.edit');
+    Route::put('/petugas/profil', [OnboardingController::class, 'updateProfile'])
+        ->middleware('role:petugas')
+        ->name('petugas.profile.update');
+
     // Dashboard berdasarkan role pengguna
     Route::get('/dashboard', function () {
 
@@ -396,11 +403,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/kegiatan/{kegiatan}/bast', [BastController::class, 'index'])
                 ->name('bast.index');
 
-            Route::get('/kegiatan/{kegiatan}/bast/template', [BastController::class, 'template'])
-                ->name('bast.template');
-
-            Route::post('/kegiatan/{kegiatan}/bast/import', [BastController::class, 'import'])
-                ->name('bast.import');
+            Route::post('/kegiatan/{kegiatan}/bast/generate', [BastController::class, 'generate'])
+                ->name('bast.generate');
 
             Route::get('/kegiatan/{kegiatan}/bast/{bast}/download', [BastController::class, 'download'])
                 ->name('bast.download');
@@ -420,11 +424,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/kegiatan/{kegiatan}/perjanjian', [PerjanjianKerjaController::class, 'index'])
                 ->name('perjanjian.index');
 
-            Route::get('/kegiatan/{kegiatan}/perjanjian/template', [PerjanjianKerjaController::class, 'template'])
-                ->name('perjanjian.template');
-
-            Route::post('/kegiatan/{kegiatan}/perjanjian/import', [PerjanjianKerjaController::class, 'import'])
-                ->name('perjanjian.import');
+            Route::post('/kegiatan/{kegiatan}/perjanjian/generate', [PerjanjianKerjaController::class, 'generate'])
+                ->name('perjanjian.generate');
 
             Route::get('/kegiatan/{kegiatan}/perjanjian/download-semua', [PerjanjianKerjaController::class, 'downloadSemua'])
                 ->name('perjanjian.download-semua');

@@ -13,7 +13,20 @@ class OnboardingController extends Controller
     public function profile()
     {
         $user = auth()->user()->load('petugas');
-        return view('petugas.onboarding.profile', compact('user'));
+        $editing = false;
+        return view('petugas.onboarding.profile', compact('user', 'editing'));
+    }
+
+    public function editProfile()
+    {
+        $user = auth()->user();
+        if ($user->onboarding_required) {
+            return redirect()->route('petugas.onboarding.profile');
+        }
+
+        $user->load('petugas');
+        $editing = true;
+        return view('petugas.onboarding.profile', compact('user', 'editing'));
     }
 
     public function updateProfile(Request $request)
@@ -26,11 +39,15 @@ class OnboardingController extends Controller
         $data = $request->validate([
             'nomor_whatsapp' => ['required', 'regex:/^(?:\+?62|0)8[0-9]{7,13}$/'],
             'nomor_rekening_bsi' => ['required', 'string', 'regex:/^[0-9]{8,25}$/'],
+            'alamat' => ['required', 'string', 'max:255'],
+            'pekerjaan' => ['required', 'string', 'max:150'],
         ], [
             'nomor_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
             'nomor_whatsapp.regex' => 'Masukkan nomor WhatsApp Indonesia, misalnya 081234567890 atau 6281234567890.',
             'nomor_rekening_bsi.required' => 'Nomor rekening BSI wajib diisi.',
             'nomor_rekening_bsi.regex' => 'Nomor rekening BSI harus berupa 8–25 digit angka.',
+            'alamat.required' => 'Alamat wajib diisi.',
+            'pekerjaan.required' => 'Pekerjaan wajib diisi.',
         ]);
 
         $user = $request->user();
@@ -40,8 +57,15 @@ class OnboardingController extends Controller
                 'nama_lengkap' => $user->name,
                 'nomor_whatsapp' => $data['nomor_whatsapp'],
                 'nomor_rekening_bsi' => $data['nomor_rekening_bsi'],
+                'alamat' => $data['alamat'],
+                'pekerjaan' => $data['pekerjaan'],
             ]
         );
+
+        if (! $user->onboarding_required) {
+            return redirect()->route('petugas.dashboard')->with('status', 'Profil berhasil diperbarui.');
+        }
+
         $user->forceFill(['profile_completed_at' => now()])->save();
 
         return redirect()->route('petugas.onboarding.password')->with('status', 'Biodata berhasil disimpan. Selanjutnya, ganti password default Anda.');

@@ -12,7 +12,8 @@ class AdministrasiPerjanjian extends Model
 
     protected $fillable = [
         'kegiatan_id', 'sub_kegiatan_id', 'nama_ppk', 'nip_ppk', 'jabatan_ppk', 'unit_kerja', 'alamat_unit_kerja',
-        'tanggal_berakhir', 'ganti_rugi', 'file_excel_path', 'file_excel_original_name', 'uploaded_at',
+        'tanggal_berakhir', 'ganti_rugi', 'tanggal_perjanjian', 'format_nomor', 'nomor_awal',
+        'file_excel_path', 'file_excel_original_name', 'uploaded_at',
     ];
 
     protected function casts(): array

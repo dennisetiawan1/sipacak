@@ -81,6 +81,9 @@
                     <small>Login sebagai:</small>
                     <strong>{{ auth()->user()->username ?: auth()->user()->email }}</strong>
                 </div>
+                @if(auth()->user()->role === 'petugas' && !auth()->user()->onboarding_required)
+                    <a class="dropdown-item" href="{{ route('petugas.profile.edit') }}"><i class="bi bi-person-gear me-2"></i>Edit Profil</a>
+                @endif
                 <form method="POST" action="{{ route('logout') }}" class="m-0">@csrf
                     <button type="submit" class="profile-logout"><i class="bi bi-box-arrow-right"></i><span>Keluar Sistem</span></button>
                 </form>

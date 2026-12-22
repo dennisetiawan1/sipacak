@@ -71,8 +71,8 @@ class PerjanjianKerjaService
             ],
             'petugas' => [
                 'nama' => $p->petugas->nama_lengkap,
-                'pekerjaan' => $p->pekerjaan,
-                'alamat' => $p->alamat,
+                'pekerjaan' => $p->petugas->pekerjaan ?: $p->pekerjaan,
+                'alamat' => $p->petugas->alamat ?: $p->alamat,
             ],
             'berakhir' => $berakhir,
             'items' => $items,

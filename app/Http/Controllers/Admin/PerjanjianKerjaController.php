@@ -2,21 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Exports\PerjanjianTemplateExport;
 use App\Http\Controllers\Controller;
-use App\Imports\BastImport;
 use App\Models\{ActivityLog, AdministrasiBast, AdministrasiPerjanjian, Kegiatan, PerjanjianKerja};
 use App\Services\PerjanjianKerjaService;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Support\Str;
-use Maatwebsite\Excel\Facades\Excel;
 
 class PerjanjianKerjaController extends Controller
 {
-    private const REQUIRED_HEADERS = ['nama_petugas', 'pekerjaan', 'alamat'];
-
     public function index(Request $request, Kegiatan $kegiatan)
     {
         $subId = $this->subId($request, $kegiatan);
@@ -28,7 +22,7 @@ class PerjanjianKerjaController extends Controller
             ->with('rows.petugas')
             ->first();
 
-        // Data PPK diisi otomatis dari BAST bila perjanjian belum pernah diunggah.
+        // Data PPK diisi otomatis dari BAST bila perjanjian belum pernah dibuat.
         $bast = $admin ? null : AdministrasiBast::where('kegiatan_id', $kegiatan->id)
             ->when($subId, fn ($q) => $q->where('sub_kegiatan_id', $subId))
             ->latest('id')->first();
@@ -51,22 +45,7 @@ class PerjanjianKerjaController extends Controller
         return view('admin.perjanjian.index', compact('kegiatan', 'subs', 'subKegiatan', 'subId', 'admin', 'prefill'));
     }
 
-    public function template(Request $request, Kegiatan $kegiatan)
-    {
-        $subId = $this->subId($request, $kegiatan);
-        $this->honorSubs($kegiatan, $subId);
-
-        $nama = $subId
-            ? $kegiatan->subKegiatan()->find($subId)->nama_sub_kegiatan
-            : $kegiatan->nama_kegiatan;
-
-        return Excel::download(
-            new PerjanjianTemplateExport($kegiatan, $subId),
-            'Template_Perjanjian_Kerja_' . Str::slug($nama) . '.xlsx'
-        );
-    }
-
-    public function import(Request $request, Kegiatan $kegiatan, PerjanjianKerjaService $service)
+    public function generate(Request $request, Kegiatan $kegiatan, PerjanjianKerjaService $service)
     {
         $subId = $this->subId($request, $kegiatan);
         $this->honorSubs($kegiatan, $subId);
@@ -79,7 +58,6 @@ class PerjanjianKerjaController extends Controller
             'alamat_unit_kerja' => 'required|string|max:255',
             'tanggal_berakhir' => 'required|date',
             'ganti_rugi' => 'required|integer|min:0',
-            'excel' => 'required|file|mimes:xlsx,xls|max:10240',
             'tanggal_perjanjian' => 'required|date',
             'format_nomor' => ['required', 'string', 'max:100', function ($attr, $value, $fail) {
                 if (!str_contains($value, '{no}')) $fail('Format nomor harus memuat {no} sebagai tempat angka urut.');
@@ -87,111 +65,41 @@ class PerjanjianKerjaController extends Controller
             'nomor_awal' => 'required|integer|min:1',
         ]);
 
-        try {
-            $import = new BastImport();
-            Excel::import($import, $validated['excel']);
-            $rows = $import->rows;
-        } catch (\Throwable $e) {
-            return back()->withErrors(['excel' => 'File Excel tidak dapat dibaca. Pastikan memakai template Perjanjian Kerja. Detail: ' . $e->getMessage()]);
-        }
-
-        if (!$rows) {
-            return back()->withErrors(['excel' => 'Tidak ada baris data pada Excel.']);
-        }
-
-        $headers = array_keys($rows[0]);
-        $urut = (int) $validated['nomor_awal'];
-        foreach (self::REQUIRED_HEADERS as $header) {
-            if (!in_array($header, $headers, true)) {
-                return back()->withErrors(['excel' => 'Kolom template tidak ditemukan: ' . str_replace('_', ' ', $header) . '. Unduh template terbaru.']);
-            }
-        }
-
-        // Kolom honorarium: "Honorarium [12] Nama Sub" menjadi key honorarium_12_nama_sub
-        $honorCols = [];
-        foreach ($headers as $h) {
-            if (preg_match('/^honorarium_(\d+)(?:_|$)/', (string) $h, $m)) {
-                $honorCols[(int) $m[1]] = $h;
-            }
-        }
-
         $assignments = PerjanjianKerjaService::honorAssignments($kegiatan->id, $subId);
-        $records = [];
         $errors = [];
-        $seen = [];
-        $urut = (int) $validated['nomor_awal'];
+        $petugas = $assignments->groupBy('petugas_id')->map(fn ($rows) => $rows->first())
+            ->sortBy(fn ($a) => mb_strtolower($a->petugas->nama_lengkap))->values();
 
-        foreach ($rows as $index => $row) {
-            if (!array_filter($row, fn ($v) => trim((string) $v) !== '')) continue;
-
-            $line = $index + 2;
-            $name = trim((string) ($row['nama_petugas'] ?? ''));
-            $pekerjaan = trim((string) ($row['pekerjaan'] ?? ''));
-            $alamat = trim((string) ($row['alamat'] ?? ''));
-
-            if ($name === '') { $errors[] = "Baris {$line}: Nama Petugas wajib diisi."; continue; }
-            if ($pekerjaan === '') $errors[] = "Baris {$line}: Pekerjaan wajib diisi.";
-            if ($alamat === '') $errors[] = "Baris {$line}: Alamat wajib diisi.";
-
-            $candidates = $assignments->filter(
-                fn ($a) => mb_strtolower(trim($a->petugas->nama_lengkap)) === mb_strtolower($name)
-            );
-
-            if ($candidates->pluck('petugas_id')->unique()->count() !== 1) {
-                $errors[] = $candidates->isEmpty()
-                    ? "Baris {$line}: Petugas '{$name}' tidak ditemukan pada penugasan honor " . ($subId ? 'sub kegiatan ini.' : 'kegiatan ini.')
-                    : "Baris {$line}: Ada lebih dari satu petugas bernama '{$name}', tidak dapat dipilih otomatis.";
-                continue;
+        foreach ($petugas as $person) {
+            if (blank($person->petugas->alamat)) {
+                $errors[] = "Alamat petugas '{$person->petugas->nama_lengkap}' belum dilengkapi pada profil.";
             }
-
-            $petugasId = $candidates->first()->petugas_id;
-            if (isset($seen[$petugasId])) {
-                $errors[] = "Baris {$line}: Petugas '{$name}' muncul lebih dari satu kali pada Excel.";
-                continue;
+            if (blank($person->petugas->pekerjaan)) {
+                $errors[] = "Pekerjaan petugas '{$person->petugas->nama_lengkap}' belum dilengkapi pada profil.";
             }
-            $seen[$petugasId] = true;
-
-            // Nominal dihitung otomatis (volume x harga satuan); di sini hanya memastikan datanya lengkap.
-            $honorOk = true;
-            foreach ($candidates->unique('sub_kegiatan_id') as $a) {
-                $namaSub = $a->subKegiatan?->nama_sub_kegiatan ?? ('#' . $a->sub_kegiatan_id);
-
-                if ((int) $a->volume < 1) {
-                    $errors[] = "Baris {$line}: Volume '{$name}' pada '{$namaSub}' belum diisi. Atur pada menu Assign Petugas.";
-                    $honorOk = false;
-                }
-                if ((float) ($a->subKegiatan?->pengaturanHonor?->harga_satuan ?? 0) <= 0) {
-                    $errors[] = "Baris {$line}: Harga satuan honor '{$namaSub}' belum diisi pada pengaturan sub kegiatan.";
-                    $honorOk = false;
-                }
-            }
-
-            if ($pekerjaan === '' || $alamat === '' || !$honorOk) continue;
-
-            $records[] = [
-                'petugas_id' => $petugasId,
-                'nomor_perjanjian' => str_replace('{no}', (string) $urut++, $validated['format_nomor']),
-                'tanggal_perjanjian' => $validated['tanggal_perjanjian'],
-                'pekerjaan' => $pekerjaan,
-                'alamat' => $alamat,
-                'honor' => [],
-            ];
         }
 
-        if (!$records && !$errors) $errors[] = 'Tidak ada baris data yang dapat diproses.';
-        if ($errors) {
-            return back()->withErrors(['excel' => 'Upload dibatalkan. Perbaiki seluruh kesalahan berikut, lalu unggah ulang.'])
-                ->with('import_errors', array_values(array_unique($errors)));
+        foreach ($assignments->groupBy('petugas_id') as $rows) {
+            foreach ($rows as $assignment) {
+                $name = $assignment->petugas->nama_lengkap;
+                $subName = $assignment->subKegiatan?->nama_sub_kegiatan ?? ('#' . $assignment->sub_kegiatan_id);
+                if ((int) $assignment->volume < 1) {
+                    $errors[] = "Volume honor '{$name}' pada '{$subName}' belum diisi.";
+                }
+                if ((float) ($assignment->subKegiatan?->pengaturanHonor?->harga_satuan ?? 0) <= 0) {
+                    $errors[] = "Harga satuan honor '{$subName}' belum diatur.";
+                }
+            }
         }
 
-        $oldFile = null;
+        if ($petugas->isEmpty()) $errors[] = 'Belum ada petugas yang ditugaskan pada lingkup ini.';
+        if ($errors) return back()->withErrors(['profil_petugas' => implode(' ', array_unique($errors))]);
+
         $oldPdfs = [];
         $admin = null;
 
-        DB::transaction(function () use ($validated, $request, $kegiatan, $subId, $records, &$oldFile, &$oldPdfs, &$admin) {
+        DB::transaction(function () use ($validated, $request, $kegiatan, $subId, $petugas, &$oldPdfs, &$admin) {
             $admin = AdministrasiPerjanjian::firstOrNew(['kegiatan_id' => $kegiatan->id, 'sub_kegiatan_id' => $subId]);
-            $oldFile = $admin->file_excel_path;
-
             $admin->fill([
                 'nama_ppk' => $validated['nama_ppk'],
                 'nip_ppk' => $validated['nip_ppk'],
@@ -203,27 +111,35 @@ class PerjanjianKerjaController extends Controller
                 'tanggal_perjanjian' => $validated['tanggal_perjanjian'],
                 'format_nomor' => $validated['format_nomor'],
                 'nomor_awal' => $validated['nomor_awal'],
-                'file_excel_path' => $validated['excel']->store('sipacak/perjanjian-excel', 'local'),
-                'file_excel_original_name' => substr($validated['excel']->getClientOriginalName(), 0, 255),
-                'uploaded_at' => now(),
             ])->save();
 
-            // Data lama diganti seluruhnya agar PDF selalu sesuai Excel terbaru.
             $oldPdfs = $admin->rows()->pluck('file_pdf')->filter()->all();
             $admin->rows()->delete();
-            foreach ($records as $record) $admin->rows()->create($record);
+            foreach ($petugas as $index => $assignment) {
+                $admin->rows()->create([
+                    'petugas_id' => $assignment->petugas_id,
+                    'nomor_perjanjian' => str_replace(
+                        '{no}',
+                        (string) ((int) $validated['nomor_awal'] + $index),
+                        $validated['format_nomor']
+                    ),
+                    'tanggal_perjanjian' => $validated['tanggal_perjanjian'],
+                    'pekerjaan' => $assignment->petugas->pekerjaan,
+                    'alamat' => $assignment->petugas->alamat,
+                    'honor' => [],
+                ]);
+            }
 
             ActivityLog::create([
                 'user_id' => $request->user()->id,
-                'aksi' => 'import',
+                'aksi' => 'generate',
                 'entitas' => 'administrasi_perjanjian',
                 'entitas_id' => $admin->id,
-                'data_sesudah' => ['jumlah_baris' => count($records)],
+                'data_sesudah' => ['jumlah_baris' => $petugas->count()],
                 'ip_address' => $request->ip(),
             ]);
         });
 
-        if ($oldFile) Storage::disk('local')->delete($oldFile);
         foreach ($oldPdfs as $pdf) Storage::disk('local')->delete($pdf);
 
         $generated = 0;
@@ -237,9 +153,9 @@ class PerjanjianKerjaController extends Controller
             }
         }
 
-        $message = 'Excel berhasil divalidasi. ' . count($records) . ' data tersimpan dan ' . $generated . ' PDF perjanjian berhasil dibuat.';
+        $message = $petugas->count() . ' perjanjian dibuat dari data profil dan penugasan; ' . $generated . ' PDF berhasil dibuat.';
         if ($failures) {
-            return back()->with('status', $message . ' Sebagian PDF belum berhasil dibuat.')->with('import_errors', $failures);
+            return back()->with('status', $message . ' Sebagian PDF belum berhasil dibuat.')->with('generation_errors', $failures);
         }
 
         return back()->with('status', $message);
@@ -250,9 +166,7 @@ class PerjanjianKerjaController extends Controller
         $perjanjian->load('administrasi', 'petugas');
         abort_unless((int) $perjanjian->administrasi->kegiatan_id === (int) $kegiatan->id, 404);
 
-        if (!$perjanjian->file_pdf || !Storage::disk('local')->exists($perjanjian->file_pdf)) {
-            $service->generate($perjanjian);
-        }
+        $service->generate($perjanjian);
 
         return Storage::disk('local')->download(
             $perjanjian->file_pdf,
@@ -277,9 +191,7 @@ class PerjanjianKerjaController extends Controller
         $zip->open($zipPath, \ZipArchive::OVERWRITE);
 
         foreach ($admin->rows->sortBy(fn ($r) => mb_strtolower($r->petugas->nama_lengkap))->values() as $i => $row) {
-            if (!$row->file_pdf || !Storage::disk('local')->exists($row->file_pdf)) {
-                $service->generate($row);
-            }
+            $service->generate($row);
             $zip->addFile(
                 Storage::disk('local')->path($row->file_pdf),
                 sprintf('%03d_Perjanjian_%s.pdf', $i + 1, Str::slug($row->petugas->nama_lengkap))
@@ -315,32 +227,4 @@ class PerjanjianKerjaController extends Controller
         return $subs;
     }
 
-    private function nominal($value): ?int
-    {
-        if ($value === null || $value === '') return null;
-        if (is_int($value) || is_float($value)) return (int) round($value);
-
-        // Teks seperti "Rp 314.000" atau "314.000,-": ambil digitnya saja.
-        $text = preg_replace('/,\d{1,2}$/', '', trim((string) $value));
-        $digits = preg_replace('/\D/', '', $text);
-
-        return $digits === '' ? null : (int) $digits;
-    }
-
-    private function dateValue($value): ?string
-    {
-        if ($value === null || $value === '') return null;
-        try {
-            if (is_numeric($value)) return Carbon::create(1899, 12, 30)->addDays((int) $value)->format('Y-m-d');
-            foreach (['d/m/Y', 'd-m-Y', 'Y-m-d', 'Y/m/d'] as $format) {
-                try {
-                    $date = Carbon::createFromFormat('!' . $format, (string) $value);
-                    if ($date && $date->format($format) === (string) $value) return $date->format('Y-m-d');
-                } catch (\Throwable) {}
-            }
-            return Carbon::parse($value)->format('Y-m-d');
-        } catch (\Throwable) {
-            return null;
-        }
-    }
 }

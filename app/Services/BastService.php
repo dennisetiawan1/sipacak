@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Menyusun isi Berita Acara Serah Terima (BAST) dan merender PDF-nya.
- * Data diambil dari tabel (petugas, kegiatan) dan dari Excel yang diunggah (NIK, alamat, nomor, tanggal, jumlah dokumen).
+ * Identitas petugas, nomor, tanggal, dan rincian dokumen diambil dari profil dan penugasan.
  */
 class BastService
 {
@@ -48,11 +48,11 @@ class BastService
         $admin = $bast->administrasi;
         $petugas = $bast->penugasan->petugas;
 
-        $pekerjaan = trim((string) $bast->nama_pekerjaan) !== ''
-            ? mb_strtoupper(trim($bast->nama_pekerjaan))
-            : mb_strtoupper($admin->kegiatan->nama_kegiatan);
+        $pekerjaan = mb_strtoupper(trim((string) (
+            $petugas->pekerjaan ?: ($bast->nama_pekerjaan ?: $admin->kegiatan->nama_kegiatan)
+        )));
 
-        // Tanggal pada kalimat pembuka = kolom Tanggal BAST pada Excel.
+        // Tanggal pada kalimat pembuka mengikuti tanggal BAST yang disimpan.
         $tgl = ($tanggalCetak ?? $bast->tanggal_bast)->copy();
 
         // Poin 3 memuat sub kegiatan honor milik petugas ini (dihitung saat dokumen dibuat).
@@ -89,8 +89,8 @@ class BastService
             'pembuka' => $pembuka,
             'pihak_pertama' => [
                 'nama' => $petugas->nama_lengkap,
-                'nik' => $bast->nik,
-                'alamat' => $bast->alamat,
+                'nik' => $petugas->nik ?: $bast->nik,
+                'alamat' => $petugas->alamat ?: $bast->alamat,
             ],
             'pihak_kedua' => [
                 'nama' => $admin->nama_ppk,
