@@ -376,6 +376,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor/pdf', [DaftarHonorController::class, 'pdf']) 
                 ->name('daftar-honor.pdf');
 
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor/rekap-pdf',[DaftarHonorController::class, 'pdfRekap'])
+                ->name('daftar-honor.pdf-rekap');
+
 
             // Monitoring Honor
             Route::get('/kegiatan/{kegiatan}/monitoring-honor', [HonorMonitoringController::class, 'index'])

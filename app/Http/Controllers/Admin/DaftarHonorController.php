@@ -15,31 +15,50 @@ use setasign\Fpdi\PdfParser\StreamReader;
 
 class DaftarHonorController extends Controller
 {
-    public function index(
-        Request $request,
-        Kegiatan $kegiatan,
-        SubKegiatan $subKegiatan,
-        DaftarHonorService $service
-    ) {
-        $this->guard($kegiatan, $subKegiatan);
+   public function index(
+    Request $request,
+    Kegiatan $kegiatan,
+    SubKegiatan $subKegiatan,
+    DaftarHonorService $service
+) {
+    $this->guard($kegiatan, $subKegiatan);
 
-        $bulan = $this->bulan($request);
-        $daftar = $service->daftar($subKegiatan);
-        $c = $service->content($subKegiatan, $daftar, $bulan);
-        $pilihan = config('anggaran');
+    $bulan = $this->bulan($request);
 
-        return view(
-            'admin.daftar-honor.index',
-            compact(
-                'kegiatan',
-                'subKegiatan',
-                'daftar',
-                'bulan',
-                'c',
-                'pilihan'
-            )
-        );
-    }
+    $daftar = $service->daftar($subKegiatan);
+
+    $c = $service->content(
+        $subKegiatan,
+        $daftar,
+        $bulan
+    );
+
+    // Ambil data dropdown bertingkat dari Service.
+    $pilihan = $service->pilihanAnggaran();
+
+    // Nilai yang sebelumnya sudah disimpan.
+    $nilaiAnggaran = [
+        'program' => $daftar->program,
+        'aktivitas' => $daftar->aktivitas,
+        'kro' => $daftar->kro,
+        'ro' => $daftar->ro,
+        'komponen' => $daftar->komponen,
+        'mata_anggaran' => $daftar->mata_anggaran,
+    ];
+
+    return view(
+        'admin.daftar-honor.index',
+        compact(
+            'kegiatan',
+            'subKegiatan',
+            'daftar',
+            'bulan',
+            'c',
+            'pilihan',
+            'nilaiAnggaran'
+        )
+    );
+}
 
     public function update(
         Request $request,
@@ -51,33 +70,22 @@ class DaftarHonorController extends Controller
 
         $data = $request->validate([
             'nama_daftar' => ['required', 'string', 'max:255'],
-            'program' => [
-                'nullable',
-                Rule::in(config('anggaran.program')),
-            ],
-            'aktivitas' => [
-                'nullable',
-                Rule::in(config('anggaran.aktivitas')),
-            ],
-            'kro' => [
-                'nullable',
-                Rule::in(config('anggaran.kro')),
-            ],
-            'ro' => [
-                'nullable',
-                Rule::in(config('anggaran.ro')),
-            ],
-            'komponen' => [
-                'nullable',
-                Rule::in(config('anggaran.komponen')),
-            ],
+
+            'program' => ['nullable', 'string'],
+            'aktivitas' => ['nullable', 'string'],
+            'kro' => ['nullable', 'string'],
+            'ro' => ['nullable', 'string'],
+            'komponen' => ['nullable', 'string'],
+            'mata_anggaran' => ['nullable', 'string'],
+
             'tahun_anggaran' => [
                 'required',
                 'integer',
                 'min:2000',
                 'max:2100',
             ],
-            'uraian' => ['nullable', 'string', 'max:255'],
+
+            'uraian' => ['required', 'string', 'max:255'],
             'keterangan' => ['nullable', 'string', 'max:255'],
             'pph21' => ['nullable', 'numeric', 'min:0'],
             'kota' => ['nullable', 'string', 'max:100'],
@@ -172,6 +180,74 @@ public function pdf(
     $hasilPdf = $gabungan->Output('Kelola Daftar');
 
     $namaFile = 'Daftar_Honor_' .
+        Str::slug($subKegiatan->nama_sub_kegiatan) .
+        '.pdf';
+
+    return response($hasilPdf, 200, [
+        'Content-Type' => 'application/pdf',
+        'Content-Disposition' => 'attachment; filename="' . $namaFile . '"',
+    ]);
+}
+
+public function pdfRekap(
+    Request $request,
+    Kegiatan $kegiatan,
+    SubKegiatan $subKegiatan,
+    DaftarHonorService $service
+) {
+    $this->guard($kegiatan, $subKegiatan);
+
+    // Mengambil seluruh periode, tanpa filter bulan.
+    $c = $service->contentRekap(
+        $subKegiatan,
+        $service->daftar($subKegiatan)
+    );
+
+    // Halaman 1: LANDSCAPE
+    $pdfHalaman1 = Pdf::loadView('pdf.rekap-honor', [
+        'c' => $c,
+        'halaman' => 1,
+    ])
+        ->setPaper('a4', 'landscape')
+        ->output();
+
+    // Halaman 2: PORTRAIT
+    $pdfHalaman2 = Pdf::loadView('pdf.rekap-honor', [
+        'c' => $c,
+        'halaman' => 2,
+    ])
+        ->setPaper('a4', 'portrait')
+        ->output();
+
+    // Gabungkan kedua halaman.
+    $gabungan = new Fpdi();
+
+    $gabungan->setPrintHeader(false);
+    $gabungan->setPrintFooter(false);
+    $gabungan->SetMargins(0, 0, 0);
+    $gabungan->SetAutoPageBreak(false, 0);
+
+    foreach ([$pdfHalaman1, $pdfHalaman2] as $isiPdf) {
+        $jumlahHalaman = $gabungan->setSourceFile(
+            StreamReader::createByString($isiPdf)
+        );
+
+        for ($i = 1; $i <= $jumlahHalaman; $i++) {
+            $template = $gabungan->importPage($i);
+            $ukuran = $gabungan->getTemplateSize($template);
+
+            $gabungan->AddPage(
+                $ukuran['orientation'],
+                [$ukuran['width'], $ukuran['height']]
+            );
+
+            $gabungan->useTemplate($template);
+        }
+    }
+
+    $hasilPdf = $gabungan->Output('Rekap Honor');
+
+    $namaFile = 'Rekap_Honor_' .
         Str::slug($subKegiatan->nama_sub_kegiatan) .
         '.pdf';
 

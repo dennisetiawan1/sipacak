@@ -12,11 +12,21 @@
         'kro' => 'KRO',
         'ro' => 'RO',
         'komponen' => 'Komponen',
+        'mata_anggaran' => 'Mata Anggaran (Akun)',
     ];
 
     $tahunDefault = $daftar->tahun_anggaran
         ?? $subKegiatan->tanggal_mulai?->format('Y')
         ?? now()->format('Y');
+
+    $nilaiAnggaran = [
+        'program' => old('program', $daftar->program),
+        'aktivitas' => old('aktivitas', $daftar->aktivitas),
+        'kro' => old('kro', $daftar->kro),
+        'ro' => old('ro', $daftar->ro),
+        'komponen' => old('komponen', $daftar->komponen),
+        'mata_anggaran' => old('mata_anggaran', $daftar->mata_anggaran),
+    ];
 @endphp
 
 <style>
@@ -365,7 +375,7 @@
                         <label class="dh-label">Satuan Kerja (Satker)</label>
                         <input type="text"
                                class="form-control dh-readonly"
-                               value="{{ $pilihan['satker'] }}"
+                               value="{{ config('anggaran.satker') }}"
                                disabled>
                     </div>
 
@@ -389,14 +399,6 @@
                             </small>
                         </div>
                     </div>
-
-                    <div class="col-md-6">
-                        <label class="dh-label">Mata Anggaran</label>
-                        <input type="text"
-                               class="form-control dh-readonly"
-                               value="{{ $pilihan['mata_anggaran'] }}"
-                               disabled>
-                    </div>
                 </div>
 
                 <hr class="dh-divider">
@@ -412,32 +414,26 @@
                     </div>
                 </div>
 
-                <div class="row g-3">
+                <div class="row g-3" id="anggaran-dropdown">
+
                     @foreach($fields as $name => $label)
                         <div class="col-md-6">
-                            <label class="dh-label">
+                            <label class="dh-label" for="{{ $name }}">
                                 {{ $label }}
                             </label>
 
-                            <select class="form-select" name="{{ $name }}">
+                            <select
+                                class="form-select anggaran-select"
+                                id="{{ $name }}"
+                                name="{{ $name }}"
+                                data-level="{{ $loop->index }}"
+                            >
                                 <option value="">Pilih {{ $label }}</option>
-
-                                @foreach($pilihan[$name] as $opsi)
-                                    <option value="{{ $opsi }}"
-                                        @selected(old(
-                                            $name,
-                                            $daftar->exists
-                                                ? $daftar->$name
-                                                : ($pilihan[$name][0] ?? null)
-                                        ) === $opsi)>
-                                        {{ $opsi }}
-                                    </option>
-                                @endforeach
                             </select>
                         </div>
                     @endforeach
-                </div>
 
+                </div>
                 <hr class="dh-divider">
 
                 {{-- RINCIAN HONOR --}}
@@ -453,19 +449,22 @@
 
                 <div class="row g-3">
 
-                    <div class="col-12">
-                        <label class="dh-label">Uraian</label>
-                        <input type="text"
-                               class="form-control"
-                               name="uraian"
-                               maxlength="255"
-                               value="{{ old('uraian', $daftar->uraian ?? $subKegiatan->nama_sub_kegiatan) }}"
-                               placeholder="Masukkan uraian honor">
+                <div class="col-12">
+                    <label class="dh-label">Uraian</label>
 
-                        <small class="dh-help">
-                            Uraian ini akan ditampilkan pada tabel PDF.
-                        </small>
-                    </div>
+                    <input type="text"
+                        class="form-control"
+                        name="uraian"
+                        maxlength="255"
+                        required
+                        autocomplete="off"
+                        value="{{ old('uraian', $daftar->uraian) }}"
+                        placeholder="Masukkan uraian sesuai rincian pembayaran">
+
+                    <small class="dh-help">
+                        Uraian akan masuk dikolom Uraian.
+                    </small>
+                </div>
 
                     <div class="col-md-6">
                         <div class="dh-auto-box">
@@ -696,164 +695,181 @@
         </div>
     </div>
 
-    {{-- PRATINJAU --}}
-    <div class="dh-card">
-
-        <div class="dh-card-header">
-            <div class="dh-preview-heading">
-                <div>
-                    <h5>Pratinjau Daftar Honor</h5>
-                    <div class="dh-subtitle mt-1">
-                        Gambaran isi dokumen sebelum dibuat menjadi PDF.
-                    </div>
+    
+{{-- TOMBOL UNDUH PDF --}}
+<div class="dh-card">
+    <div class="dh-card-body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h5 class="fw-bold mb-1">Unduh Dokumen Honor</h5>
+                <div class="dh-subtitle">
+                    Unduh dokumen Daftar Honor dan Rekap Honor dalam format PDF.
                 </div>
+            </div>
 
-                <a class="btn btn-primary"
-                   href="{{ route('admin.daftar-honor.pdf', [$kegiatan, $subKegiatan, 'bulan' => $bulan]) }}">
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('admin.daftar-honor.pdf', [
+                    $kegiatan,
+                    $subKegiatan,
+                    'bulan' => $bulan
+                ]) }}"
+                   class="btn btn-primary">
                     <i class="bi bi-file-earmark-pdf me-1"></i>
-                    Buat dan Unduh PDF
+                    Unduh Daftar Honor
+                </a>
+
+                <a href="{{ route('admin.daftar-honor.pdf-rekap', [
+                    $kegiatan,
+                    $subKegiatan
+                ]) }}"
+                   class="btn btn-success">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>
+                    Unduh Rekap Honor
                 </a>
             </div>
         </div>
-
-        <div class="dh-card-body">
-
-            {{-- STATISTIK --}}
-            <div class="d-flex flex-wrap gap-3 mb-4">
-                <div class="dh-badge">
-                    <i class="bi bi-people"></i>
-                    {{ $c['jumlah_petugas'] }} Petugas
-                </div>
-
-                <div class="dh-badge">
-                    <i class="bi bi-file-earmark-text"></i>
-                    {{ $c['jumlah_laporan'] }} Laporan
-                </div>
-
-                <div class="dh-badge">
-                    <i class="bi bi-calendar3"></i>
-                    Tahun Anggaran {{ $c['tahun'] }}
-                </div>
-            </div>
-
-            @if($c['jumlah_laporan'] === 0)
-                <div class="alert alert-warning border-0">
-                    <i class="bi bi-exclamation-triangle me-2"></i>
-                    Belum ada laporan progress honor. Jumlah dan nilai honor
-                    akan diperbarui setelah petugas mengirimkan laporan.
-                </div>
-            @endif
-
-            {{-- IDENTITAS --}}
-            <h6 class="fw-bold mb-3">Identitas Dokumen</h6>
-
-            <div class="table-responsive mb-4">
-                <table class="table table-sm table-borderless dh-identity w-auto">
-                    <tr>
-                        <td>Nama Daftar</td>
-                        <td>:</td>
-                        <td class="fw-semibold">{{ $c['judul'] }}</td>
-                    </tr>
-                    <tr>
-                        <td>Satuan Kerja</td>
-                        <td>:</td>
-                        <td>{{ $c['satker'] }}</td>
-                    </tr>
-                    <tr>
-                        <td>Tahun Anggaran</td>
-                        <td>:</td>
-                        <td>{{ $c['tahun'] }}</td>
-                    </tr>
-                    <tr>
-                        <td>Program</td>
-                        <td>:</td>
-                        <td>{{ $c['program'] ?: '—' }}</td>
-                    </tr>
-                    <tr>
-                        <td>Aktivitas</td>
-                        <td>:</td>
-                        <td>{{ $c['aktivitas'] ?: '—' }}</td>
-                    </tr>
-                    <tr>
-                        <td>KRO</td>
-                        <td>:</td>
-                        <td>{{ $c['kro'] ?: '—' }}</td>
-                    </tr>
-                    <tr>
-                        <td>RO</td>
-                        <td>:</td>
-                        <td>{{ $c['ro'] ?: '—' }}</td>
-                    </tr>
-                    <tr>
-                        <td>Komponen</td>
-                        <td>:</td>
-                        <td>{{ $c['komponen'] ?: '—' }}</td>
-                    </tr>
-                    <tr>
-                        <td>Mata Anggaran</td>
-                        <td>:</td>
-                        <td>{{ $c['mata_anggaran'] }}</td>
-                    </tr>
-                </table>
-            </div>
-
-            {{-- TABEL HONOR --}}
-            <h6 class="fw-bold mb-3">Ringkasan Perhitungan Honor</h6>
-
-            <div class="table-responsive">
-                <table class="table table-bordered dh-preview-table align-middle mb-3">
-                    <thead class="text-center">
-                        <tr>
-                            <th>No</th>
-                            <th>Uraian</th>
-                            <th>Jumlah</th>
-                            <th>Jumlah Bruto (Rp)</th>
-                            <th>PPh 21 (Rp)</th>
-                            <th>Jumlah Bersih (Rp)</th>
-                            <th>Keterangan</th>
-                        </tr>
-                        <tr>
-                            <th>(1)</th>
-                            <th>(2)</th>
-                            <th>(3)</th>
-                            <th>(4)</th>
-                            <th>(5)</th>
-                            <th>(6)</th>
-                            <th>(7)</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        <tr>
-                            <td class="text-center">1</td>
-                            <td>{{ $c['uraian'] }}</td>
-                            <td class="text-center">{{ $rp($c['jumlah']) }}</td>
-                            <td class="text-end">{{ $rp($c['bruto']) }}</td>
-                            <td class="text-end">{{ $rp($c['pph21']) }}</td>
-                            <td class="text-end">{{ $rp($c['bersih']) }}</td>
-                            <td>{{ $c['keterangan'] ?: '—' }}</td>
-                        </tr>
-
-                        <tr class="dh-preview-total">
-                            <td colspan="3" class="text-center">Jumlah</td>
-                            <td class="text-end">{{ $rp($c['bruto']) }}</td>
-                            <td class="text-end">
-                                {{ $c['pph21'] > 0 ? $rp($c['pph21']) : '-' }}
-                            </td>
-                            <td class="text-end">{{ $rp($c['bersih']) }}</td>
-                            <td></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="dh-auto-box">
-                <div class="dh-label">Terbilang</div>
-                <div class="fw-semibold">{{ $c['terbilang'] }}</div>
-            </div>
-
-        </div>
     </div>
+</div>
+
 
 </div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const dataAnggaran = @json($pilihan);
+
+    const levels = [
+        'program',
+        'aktivitas',
+        'kro',
+        'ro',
+        'komponen',
+        'mata_anggaran'
+    ];
+
+    const labels = [
+        'Program',
+        'Aktivitas',
+        'KRO',
+        'RO',
+        'Komponen',
+        'Mata Anggaran'
+    ];
+
+    const selected = @json($nilaiAnggaran);
+
+    const selects = levels.map(function (name) {
+        return document.getElementById(name);
+    });
+
+    // Pastikan semua elemen dropdown ditemukan.
+    if (selects.some(select => select === null)) {
+        console.error('Elemen dropdown anggaran tidak ditemukan.');
+        return;
+    }
+
+    // Membaca pilihan dari array maupun object PHP.
+    function ambilPilihan(data) {
+        if (Array.isArray(data)) {
+            return data.map(item => [String(item), String(item)]);
+        }
+
+        if (data && typeof data === 'object') {
+            return Object.keys(data).map(key => [key, key]);
+        }
+
+        return [];
+    }
+
+    // Mengisi pilihan dropdown.
+    function isiDropdown(select, data, selectedValue, label) {
+        select.innerHTML = '';
+
+        const defaultOption = document.createElement('option');
+        defaultOption.value = '';
+        defaultOption.textContent = 'Pilih ' + label;
+
+        select.appendChild(defaultOption);
+
+        const pilihan = ambilPilihan(data);
+
+        pilihan.forEach(function ([value, text]) {
+            const option = document.createElement('option');
+
+            option.value = value;
+            option.textContent = text;
+
+            if (String(value) === String(selectedValue ?? '')) {
+                option.selected = true;
+            }
+
+            select.appendChild(option);
+        });
+
+        select.disabled = pilihan.length === 0;
+    }
+
+    // Mengambil data berdasarkan pilihan induk.
+    function dataAnak(index) {
+        let current = dataAnggaran;
+
+        for (let i = 0; i < index; i++) {
+            const parentValue = selects[i].value;
+
+            if (
+                !parentValue ||
+                !current ||
+                !Object.prototype.hasOwnProperty.call(
+                    current,
+                    parentValue
+                )
+            ) {
+                return {};
+            }
+
+            current = current[parentValue];
+        }
+
+        return current || {};
+    }
+
+    // Memperbarui dropdown berikutnya.
+    function perbaruiDropdown(index, pulihkanPilihan = false) {
+        if (index >= levels.length) {
+            return;
+        }
+
+        const data = dataAnak(index);
+
+        isiDropdown(
+            selects[index],
+            data,
+            pulihkanPilihan ? selected[levels[index]] : '',
+            labels[index]
+        );
+
+        if (pulihkanPilihan && selects[index].value !== '') {
+            perbaruiDropdown(index + 1, true);
+        } else {
+            for (let i = index + 1; i < levels.length; i++) {
+                isiDropdown(selects[i], {}, '', labels[i]);
+            }
+        }
+    }
+
+    // Event ketika pilihan dropdown berubah.
+    selects.forEach(function (select, index) {
+        select.addEventListener('change', function () {
+            perbaruiDropdown(index + 1, false);
+        });
+    });
+
+    // Tampilkan pilihan awal.
+    perbaruiDropdown(0, true);
+
+});
+</script>
+
 @endsection
