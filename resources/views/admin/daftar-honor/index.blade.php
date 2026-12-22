@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Kelola Daftar Honor')
@@ -192,18 +193,6 @@
         font-weight: 600;
     }
 
-    .dh-stat {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        color: #68778a;
-        font-size: .83rem;
-    }
-
-    .dh-stat strong {
-        color: #26364b;
-    }
-
     .dh-preview-table th {
         background: #f5f7fa;
         color: #475569;
@@ -362,13 +351,13 @@
                     <div class="col-md-6">
                         <label class="dh-label" for="nama_daftar">Nama Daftar</label>
                         <input type="text"
-                            id="nama_daftar"
-                            name="nama_daftar"
-                            class="form-control"
-                            maxlength="255"
-                            value="{{ old('nama_daftar', $daftar->nama_daftar) }}"
-                            placeholder="Contoh: Honor Petugas Pendataan Updating Listing Susenas dan Seruti Tahun 2026"
-                            required>
+                               id="nama_daftar"
+                               name="nama_daftar"
+                               class="form-control"
+                               maxlength="255"
+                               value="{{ old('nama_daftar', $daftar->nama_daftar) }}"
+                               placeholder="Contoh: Honor Petugas Pendataan Tahun 2026"
+                               required>
                     </div>
 
                     <div class="col-md-6">
@@ -399,6 +388,7 @@
                             </small>
                         </div>
                     </div>
+
                 </div>
 
                 <hr class="dh-divider">
@@ -434,6 +424,7 @@
                     @endforeach
 
                 </div>
+
                 <hr class="dh-divider">
 
                 {{-- RINCIAN HONOR --}}
@@ -449,22 +440,22 @@
 
                 <div class="row g-3">
 
-                <div class="col-12">
-                    <label class="dh-label">Uraian</label>
+                    <div class="col-12">
+                        <label class="dh-label">Uraian</label>
 
-                    <input type="text"
-                        class="form-control"
-                        name="uraian"
-                        maxlength="255"
-                        required
-                        autocomplete="off"
-                        value="{{ old('uraian', $daftar->uraian) }}"
-                        placeholder="Masukkan uraian sesuai rincian pembayaran">
+                        <input type="text"
+                               class="form-control"
+                               name="uraian"
+                               maxlength="255"
+                               required
+                               autocomplete="off"
+                               value="{{ old('uraian', $daftar->uraian ?? $subKegiatan->nama_sub_kegiatan) }}"
+                               placeholder="Masukkan uraian sesuai rincian pembayaran">
 
-                    <small class="dh-help">
-                        Uraian akan masuk dikolom Uraian.
-                    </small>
-                </div>
+                        <small class="dh-help">
+                            Uraian akan ditampilkan pada tabel PDF.
+                        </small>
+                    </div>
 
                     <div class="col-md-6">
                         <div class="dh-auto-box">
@@ -534,6 +525,7 @@
                             </div>
                         </div>
                     </div>
+
                 </div>
 
                 <hr class="dh-divider">
@@ -695,46 +687,44 @@
         </div>
     </div>
 
-    
-{{-- TOMBOL UNDUH PDF --}}
-<div class="dh-card">
-    <div class="dh-card-body">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <div>
-                <h5 class="fw-bold mb-1">Unduh Dokumen Honor</h5>
-                <div class="dh-subtitle">
-                    Unduh dokumen Daftar Honor dan Rekap Honor dalam format PDF.
+    {{-- TOMBOL UNDUH PDF --}}
+    <div class="dh-card">
+        <div class="dh-card-body">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h5 class="fw-bold mb-1">Unduh Dokumen Honor</h5>
+                    <div class="dh-subtitle">
+                        Unduh dokumen Daftar Honor dan Rekap Honor dalam format PDF.
+                    </div>
                 </div>
-            </div>
 
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{{ route('admin.daftar-honor.pdf', [
-                    $kegiatan,
-                    $subKegiatan,
-                    'bulan' => $bulan
-                ]) }}"
-                   class="btn btn-primary">
-                    <i class="bi bi-file-earmark-pdf me-1"></i>
-                    Unduh Daftar Honor
-                </a>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('admin.daftar-honor.pdf', [
+                        $kegiatan,
+                        $subKegiatan,
+                        'bulan' => $bulan
+                    ]) }}"
+                       class="btn btn-primary">
+                        <i class="bi bi-file-earmark-pdf me-1"></i>
+                        Unduh Daftar Honor
+                    </a>
 
-                <a href="{{ route('admin.daftar-honor.pdf-rekap', [
-                    $kegiatan,
-                    $subKegiatan
-                ]) }}"
-                   class="btn btn-success">
-                    <i class="bi bi-file-earmark-pdf me-1"></i>
-                    Unduh Rekap Honor
-                </a>
+                    <a href="{{ route('admin.daftar-honor.pdf-rekap', [
+                        $kegiatan,
+                        $subKegiatan
+                    ]) }}"
+                       class="btn btn-success">
+                        <i class="bi bi-file-earmark-pdf me-1"></i>
+                        Unduh Rekap Honor
+                    </a>
+                </div>
             </div>
         </div>
     </div>
-</div>
-
 
 </div>
 
-
+{{-- SCRIPT DROPDOWN ANGGARAN BERTINGKAT --}}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -764,13 +754,11 @@ document.addEventListener('DOMContentLoaded', function () {
         return document.getElementById(name);
     });
 
-    // Pastikan semua elemen dropdown ditemukan.
     if (selects.some(select => select === null)) {
         console.error('Elemen dropdown anggaran tidak ditemukan.');
         return;
     }
 
-    // Membaca pilihan dari array maupun object PHP.
     function ambilPilihan(data) {
         if (Array.isArray(data)) {
             return data.map(item => [String(item), String(item)]);
@@ -783,7 +771,6 @@ document.addEventListener('DOMContentLoaded', function () {
         return [];
     }
 
-    // Mengisi pilihan dropdown.
     function isiDropdown(select, data, selectedValue, label) {
         select.innerHTML = '';
 
@@ -811,7 +798,6 @@ document.addEventListener('DOMContentLoaded', function () {
         select.disabled = pilihan.length === 0;
     }
 
-    // Mengambil data berdasarkan pilihan induk.
     function dataAnak(index) {
         let current = dataAnggaran;
 
@@ -821,10 +807,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (
                 !parentValue ||
                 !current ||
-                !Object.prototype.hasOwnProperty.call(
-                    current,
-                    parentValue
-                )
+                !Object.prototype.hasOwnProperty.call(current, parentValue)
             ) {
                 return {};
             }
@@ -835,7 +818,6 @@ document.addEventListener('DOMContentLoaded', function () {
         return current || {};
     }
 
-    // Memperbarui dropdown berikutnya.
     function perbaruiDropdown(index, pulihkanPilihan = false) {
         if (index >= levels.length) {
             return;
@@ -859,14 +841,12 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Event ketika pilihan dropdown berubah.
     selects.forEach(function (select, index) {
         select.addEventListener('change', function () {
             perbaruiDropdown(index + 1, false);
         });
     });
 
-    // Tampilkan pilihan awal.
     perbaruiDropdown(0, true);
 
 });
