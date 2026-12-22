@@ -10,6 +10,7 @@
         @if($hasHonor)
             <a class="btn btn-primary" href="{{ route('admin.perjanjian.index', $kegiatan) }}"><i class="bi bi-file-earmark-text me-1"></i>Perjanjian Kerja</a>
         @endif
+        <a class="btn btn-outline-success" href="{{ route('admin.kegiatan.sk.index', $kegiatan) }}"><i class="bi bi-file-earmark-text me-1"></i>Kelola SK</a>
         <a class="btn btn-outline-primary" href="{{ route('admin.kegiatan.edit', $kegiatan) }}"><i class="bi bi-pencil me-1"></i>Edit Kegiatan</a>
         <form method="POST" action="{{ route('admin.kegiatan.destroy', $kegiatan) }}" onsubmit="return confirm('Hapus kegiatan &quot;{{ e($kegiatan->nama_kegiatan) }}&quot;?\n\nSeluruh penugasan dan data administrasi kegiatan ini ikut terhapus. Tindakan ini tidak dapat dibatalkan.')">
             @csrf @method('DELETE')

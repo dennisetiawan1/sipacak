@@ -277,7 +277,9 @@ public function contentRekap(
         // Ambil nomor rekening jika kolomnya tersedia.
         $kolomRekening = Schema::hasColumn('petugas', 'nomor_rekening')
             ? 'pt.nomor_rekening'
-            : 'NULL';
+            : (Schema::hasColumn('petugas', 'nomor_rekening_bsi')
+                ? 'pt.nomor_rekening_bsi'
+                : 'NULL');
 
         return $q->selectRaw("
                 p.petugas_id,
@@ -309,6 +311,10 @@ public function contentRekap(
             ->when(
                 Schema::hasColumn('petugas', 'nomor_rekening'),
                 fn ($query) => $query->groupBy('pt.nomor_rekening')
+            )
+            ->when(
+                Schema::hasColumn('petugas', 'nomor_rekening_bsi'),
+                fn ($query) => $query->groupBy('pt.nomor_rekening_bsi')
             )
             ->orderBy('pt.nama_lengkap')
             ->get()
@@ -1044,13 +1050,25 @@ private function formatKodeNama(?string $nama, ?string $kodeGabungan = null): st
         : $bagian['nama'];
 }
     public function rekening(int $petugasId): ?array
-        {
-            if (!Schema::hasColumn('petugas', 'nomor_rekening')) { // GANTI sesuai kolom teman Anda
-                return null;
-            }
+    {
+        if (Schema::hasColumn('petugas', 'nomor_rekening')) {
+            $p = DB::table('petugas')
+                ->where('id', $petugasId)
+                ->first(['nomor_rekening', 'nama_bank']);
 
-            $p = DB::table('petugas')->where('id', $petugasId)->first(['nomor_rekening', 'nama_bank']);
+            return $p && $p->nomor_rekening
+                ? ['nomor' => $p->nomor_rekening, 'bank' => $p->nama_bank ?: '-']
+                : null;
+        }
 
-            return $p ? ['nomor' => $p->nomor_rekening, 'bank' => $p->nama_bank] : null;
+        if (Schema::hasColumn('petugas', 'nomor_rekening_bsi')) {
+            $p = DB::table('petugas')
+                ->where('id', $petugasId)
+                ->value('nomor_rekening_bsi');
+
+            return $p ? ['nomor' => $p, 'bank' => 'BSI'] : null;
+        }
+
+        return null;
         }
 }

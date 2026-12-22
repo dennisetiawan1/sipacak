@@ -19,6 +19,32 @@
     table.ttd { width: 100%; margin-top: 18px; border-collapse: collapse; page-break-inside: avoid; }
     table.ttd td { width: 50%; text-align: center; vertical-align: top; }
     .space { height: 80px; }
+    
+
+table.pihak {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 8px 0;
+}
+
+table.pihak td {
+    vertical-align: top;
+    padding: 0 0 8px;
+    line-height: 1.4;
+}
+
+table.pihak td.identitas {
+    width: 5.2cm;
+    text-align: left;
+}
+
+table.pihak td.uraian {
+    text-align: justify;
+    padding-left: 0;
+}
+
+
 </style>
 </head>
 <body>
@@ -30,16 +56,36 @@
 
 <p style="margin-top:14px;">{{ $c['pembuka'] }}</p>
 
+
+
+
 <table class="pihak">
     <tr>
-        <td style="width:28px;">1.</td>
-        <td>{{ $c['ppk']['nama'] }} : {{ $c['ppk']['jabatan'] }} {{ $c['ppk']['unit_kerja'] }}, alamat {{ $c['ppk']['alamat'] }}, bertindak untuk dan atas nama {{ $c['ppk']['unit_kerja'] }} selanjutnya disebut <b>PIHAK PERTAMA</b>.</td>
+        <td class="identitas">
+            1.&nbsp;&nbsp;{{ $c['ppk']['nama'] }}
+        </td>
+        <td class="uraian">
+            :&nbsp;&nbsp;{{ $c['ppk']['jabatan'] }}
+            {{ $c['ppk']['unit_kerja'] }},
+            alamat {{ $c['ppk']['alamat'] }},
+            bertindak untuk dan atas nama
+            {{ $c['ppk']['unit_kerja'] }}
+            selanjutnya disebut <b>PIHAK PERTAMA</b>.
+        </td>
     </tr>
     <tr>
-        <td>2.</td>
-        <td>{{ $c['petugas']['nama'] }} : {{ $c['petugas']['pekerjaan'] }}, beralamat {{ $c['petugas']['alamat'] }}, bertindak untuk dan atas nama diri sendiri, selanjutnya disebut <b>PIHAK KEDUA</b>.</td>
+        <td class="identitas">
+            2.&nbsp;&nbsp;{{ $c['petugas']['nama'] }}
+        </td>
+        <td class="uraian">
+            :&nbsp;&nbsp;{{ $c['petugas']['pekerjaan'] }},
+            beralamat {{ $c['petugas']['alamat'] }},
+            bertindak untuk dan atas nama diri sendiri,
+            selanjutnya disebut <b>PIHAK KEDUA</b>.
+        </td>
     </tr>
 </table>
+
 
 <p>bahwa <b>PIHAK PERTAMA</b> dan <b>PIHAK KEDUA</b> yang secara bersama-sama disebut <b>PARA PIHAK</b>, sepakat untuk mengikatkan diri dalam Perjanjian Kerja Petugas Pendataan {{ $c['kegiatan'] }} di {{ $c['ppk']['unit_kerja'] }} yang selanjutnya disebut Perjanjian, dengan ketentuan-ketentuan sebagai berikut:</p>
 

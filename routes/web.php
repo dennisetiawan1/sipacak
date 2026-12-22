@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 use App\Http\Controllers\Auth\{
     AuthenticatedSessionController,
@@ -8,6 +9,7 @@ use App\Http\Controllers\Auth\{
     PasswordResetOtpController
 };
 
+use App\Http\Controllers\Admin\SkPelaksanaanController as AdminSkPelaksanaanController;
 use App\Http\Controllers\Admin\{
     BastController,
     DaftarHonorController,
@@ -96,6 +98,16 @@ Route::middleware('guest')->group(function () {
 // =====================================================
 
 Route::middleware('auth')->group(function () {
+
+    // Sajikan foto profil dari disk public tanpa bergantung pada symlink storage:link.
+    Route::get('/profile-photo', function (\Illuminate\Http\Request $request) {
+        $path = $request->user()->profile_photo_path;
+        abort_unless($path && Storage::disk('public')->exists($path), 404);
+
+        return Storage::disk('public')->response($path, null, [
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    })->name('profile.photo');
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
@@ -422,6 +434,31 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor/rekap-pdf',[DaftarHonorController::class, 'pdfRekap'])
                 ->name('daftar-honor.pdf-rekap');
+
+            // SK Pelaksanaan: materi berasal dari Super Admin, data kegiatan dilengkapi Admin
+            Route::get('/kegiatan/{kegiatan}/sk', [AdminSkPelaksanaanController::class, 'index'])->name('kegiatan.sk.index');
+            Route::post('/kegiatan/{kegiatan}/sk/{template}/gunakan', [AdminSkPelaksanaanController::class, 'useTemplate'])->name('kegiatan.sk.use-template');
+            Route::get('/kegiatan/{kegiatan}/sk/{sk}/edit', [AdminSkPelaksanaanController::class, 'edit'])->name('kegiatan.sk.edit');
+            Route::put('/kegiatan/{kegiatan}/sk/{sk}', [AdminSkPelaksanaanController::class, 'update'])->name('kegiatan.sk.update');
+            Route::get('/kegiatan/{kegiatan}/sk/{sk}/pdf', [AdminSkPelaksanaanController::class, 'pdf'])->name('kegiatan.sk.pdf');
+
+            // Kelola Daftar Honor (khusus sub kegiatan berjenis honor)
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'index'])
+                ->name('daftar-honor.index');
+
+            Route::put('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'update'])
+                ->name('daftar-honor.update');
+
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor/pdf', [DaftarHonorController::class, 'pdf'])
+                ->name('daftar-honor.pdf');
+
+            // Kelola Daftar Translok (khusus sub kegiatan berjenis translok)
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-translok', [\App\Http\Controllers\Admin\DaftarTranslokController::class, 'index'])
+                ->name('daftar-translok.index');
+            Route::put('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-translok', [\App\Http\Controllers\Admin\DaftarTranslokController::class, 'update'])
+                ->name('daftar-translok.update');
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-translok/pdf', [\App\Http\Controllers\Admin\DaftarTranslokController::class, 'pdf'])
+                ->name('daftar-translok.pdf');
 
             // Monitoring Honor
             Route::get('/kegiatan/{kegiatan}/monitoring-honor', [HonorMonitoringController::class, 'index'])

@@ -18,7 +18,6 @@
     $tahunDefault = $daftar->tahun_anggaran
         ?? $subKegiatan->tanggal_mulai?->format('Y')
         ?? now()->format('Y');
-
     $nilaiAnggaran = [
         'program' => old('program', $daftar->program),
         'aktivitas' => old('aktivitas', $daftar->aktivitas),
@@ -399,6 +398,14 @@
                             </small>
                         </div>
                     </div>
+
+                    <div class="col-md-6">
+                        <label class="dh-label">Mata Anggaran</label>
+                        <input type="text"
+                               class="form-control dh-readonly"
+                               value="{{ $pilihan['mata_anggaran'] }}"
+                               disabled>
+                    </div>
                 </div>
 
                 <hr class="dh-divider">
@@ -695,7 +702,6 @@
         </div>
     </div>
 
-    
 {{-- TOMBOL UNDUH PDF --}}
 <div class="dh-card">
     <div class="dh-card-body">
@@ -872,4 +878,164 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
+    {{-- PRATINJAU --}}
+    <div class="dh-card">
+
+        <div class="dh-card-header">
+            <div class="dh-preview-heading">
+                <div>
+                    <h5>Pratinjau Daftar Honor</h5>
+                    <div class="dh-subtitle mt-1">
+                        Gambaran isi dokumen sebelum dibuat menjadi PDF.
+                    </div>
+                </div>
+
+                <a class="btn btn-primary"
+                   href="{{ route('admin.daftar-honor.pdf', [$kegiatan, $subKegiatan, 'bulan' => $bulan]) }}">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>
+                    Buat dan Unduh PDF
+                </a>
+            </div>
+        </div>
+
+        <div class="dh-card-body">
+
+            {{-- STATISTIK --}}
+            <div class="d-flex flex-wrap gap-3 mb-4">
+                <div class="dh-badge">
+                    <i class="bi bi-people"></i>
+                    {{ $c['jumlah_petugas'] }} Petugas
+                </div>
+
+                <div class="dh-badge">
+                    <i class="bi bi-file-earmark-text"></i>
+                    {{ $c['jumlah_laporan'] }} Laporan
+                </div>
+
+                <div class="dh-badge">
+                    <i class="bi bi-calendar3"></i>
+                    Tahun Anggaran {{ $c['tahun'] }}
+                </div>
+            </div>
+
+            @if($c['jumlah_laporan'] === 0)
+                <div class="alert alert-warning border-0">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    Belum ada laporan progress honor. Jumlah dan nilai honor
+                    akan diperbarui setelah petugas mengirimkan laporan.
+                </div>
+            @endif
+
+            {{-- IDENTITAS --}}
+            <h6 class="fw-bold mb-3">Identitas Dokumen</h6>
+
+            <div class="table-responsive mb-4">
+                <table class="table table-sm table-borderless dh-identity w-auto">
+                    <tr>
+                        <td>Nama Daftar</td>
+                        <td>:</td>
+                        <td class="fw-semibold">{{ $c['judul'] }}</td>
+                    </tr>
+                    <tr>
+                        <td>Satuan Kerja</td>
+                        <td>:</td>
+                        <td>{{ $c['satker'] }}</td>
+                    </tr>
+                    <tr>
+                        <td>Tahun Anggaran</td>
+                        <td>:</td>
+                        <td>{{ $c['tahun'] }}</td>
+                    </tr>
+                    <tr>
+                        <td>Program</td>
+                        <td>:</td>
+                        <td>{{ $c['program'] ?: '—' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Aktivitas</td>
+                        <td>:</td>
+                        <td>{{ $c['aktivitas'] ?: '—' }}</td>
+                    </tr>
+                    <tr>
+                        <td>KRO</td>
+                        <td>:</td>
+                        <td>{{ $c['kro'] ?: '—' }}</td>
+                    </tr>
+                    <tr>
+                        <td>RO</td>
+                        <td>:</td>
+                        <td>{{ $c['ro'] ?: '—' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Komponen</td>
+                        <td>:</td>
+                        <td>{{ $c['komponen'] ?: '—' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Mata Anggaran</td>
+                        <td>:</td>
+                        <td>{{ $c['mata_anggaran'] }}</td>
+                    </tr>
+                </table>
+            </div>
+
+            {{-- TABEL HONOR --}}
+            <h6 class="fw-bold mb-3">Ringkasan Perhitungan Honor</h6>
+
+            <div class="table-responsive">
+                <table class="table table-bordered dh-preview-table align-middle mb-3">
+                    <thead class="text-center">
+                        <tr>
+                            <th>No</th>
+                            <th>Uraian</th>
+                            <th>Jumlah</th>
+                            <th>Jumlah Bruto (Rp)</th>
+                            <th>PPh 21 (Rp)</th>
+                            <th>Jumlah Bersih (Rp)</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <th>(1)</th>
+                            <th>(2)</th>
+                            <th>(3)</th>
+                            <th>(4)</th>
+                            <th>(5)</th>
+                            <th>(6)</th>
+                            <th>(7)</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td class="text-center">1</td>
+                            <td>{{ $c['uraian'] }}</td>
+                            <td class="text-center">{{ $rp($c['jumlah']) }}</td>
+                            <td class="text-end">{{ $rp($c['bruto']) }}</td>
+                            <td class="text-end">{{ $rp($c['pph21']) }}</td>
+                            <td class="text-end">{{ $rp($c['bersih']) }}</td>
+                            <td>{{ $c['keterangan'] ?: '—' }}</td>
+                        </tr>
+
+                        <tr class="dh-preview-total">
+                            <td colspan="3" class="text-center">Jumlah</td>
+                            <td class="text-end">{{ $rp($c['bruto']) }}</td>
+                            <td class="text-end">
+                                {{ $c['pph21'] > 0 ? $rp($c['pph21']) : '-' }}
+                            </td>
+                            <td class="text-end">{{ $rp($c['bersih']) }}</td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="dh-auto-box">
+                <div class="dh-label">Terbilang</div>
+                <div class="fw-semibold">{{ $c['terbilang'] }}</div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
 @endsection

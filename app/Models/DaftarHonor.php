@@ -10,11 +10,26 @@ class DaftarHonor extends Model
     protected $table = 'daftar_honor';
 
     protected $fillable = [
-        'nama_daftar','kegiatan_id', 'sub_kegiatan_id','tahun_anggaran',
-        'program', 'aktivitas', 'kro', 'ro', 'komponen','mata_anggaran',
-        'uraian', 'keterangan', 'pph21',
-        'kota', 'tanggal_dokumen',
-        'ppk_nama', 'ppk_nip', 'bendahara_nama', 'bendahara_nip','pembuat_daftar',
+        'nama_daftar',
+        'kegiatan_id',
+        'sub_kegiatan_id',
+        'tahun_anggaran',
+        'program',
+        'aktivitas',
+        'kro',
+        'ro',
+        'komponen',
+        'mata_anggaran',
+        'uraian',
+        'keterangan',
+        'pph21',
+        'kota',
+        'tanggal_dokumen',
+        'ppk_nama',
+        'ppk_nip',
+        'bendahara_nama',
+        'bendahara_nip',
+        'pembuat_daftar',
         'pembuat_daftar_nip',
     ];
 

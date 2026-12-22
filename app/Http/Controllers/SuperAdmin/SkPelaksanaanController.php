@@ -14,7 +14,7 @@ class SkPelaksanaanController extends Controller
 {
     public function index(PeriodeTahunan $periode)
     {
-        $skList = $periode->skPelaksanaan()->withCount('petugasLampiran')->latest()->get();
+        $skList = $periode->skPelaksanaan()->whereNull('kegiatan_id')->withCount('petugasLampiran')->latest()->get();
         return view('super-admin.sk.index', compact('periode','skList'));
     }
 
@@ -81,7 +81,7 @@ class SkPelaksanaanController extends Controller
 
     private function ensurePeriod(PeriodeTahunan $periode, SkPelaksanaan $sk): void
     {
-        abort_unless((int)$sk->periode_tahunan_id===(int)$periode->id,404);
+        abort_unless((int)$sk->periode_tahunan_id===(int)$periode->id && $sk->kegiatan_id === null,404);
     }
 
     private function petugasOptions()
