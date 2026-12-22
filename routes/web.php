@@ -8,6 +8,8 @@ use App\Http\Controllers\Auth\{
     PasswordResetOtpController
 };
 
+use App\Http\Controllers\Admin\SkPelaksanaanController as AdminSkPelaksanaanController;
+use App\Http\Controllers\Admin\DaftarHonorController;
 use App\Http\Controllers\Admin\{
     BastController,
     DashboardController as AdminDashboard,
@@ -45,13 +47,13 @@ use App\Http\Controllers\OperatorAdmin\{
     LpdController as OperatorAdminLpdController
 };
 
+use App\Http\Controllers\SuperAdmin\SkPelaksanaanController;
+use App\Http\Controllers\SuperAdmin\AdministrasiTahunanController;
+
 
 // =====================================================
 // HOME
 // =====================================================
-
-use App\Http\Controllers\SuperAdmin\SkPelaksanaanController;
-use App\Http\Controllers\SuperAdmin\AdministrasiTahunanController;
 
 Route::get('/', fn () => redirect()->route('login'))->name('home');
 
@@ -139,8 +141,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/petugas/onboarding/profile', [OnboardingController::class, 'updateProfile'])
             ->name('petugas.onboarding.profile.update');
 
-        Route::get('/petugas/onboarding/photo', [OnboardingController::class, 'photo'])->middleware(['role:petugas', 'petugas.onboarding'])->name('petugas.onboarding.photo');
-        Route::post('/petugas/onboarding/photo', [OnboardingController::class, 'updatePhoto'])->middleware(['role:petugas', 'petugas.onboarding'])->name('petugas.onboarding.photo.update');
+        Route::get('/petugas/onboarding/photo', [OnboardingController::class, 'photo'])
+            ->name('petugas.onboarding.photo');
+
+        Route::post('/petugas/onboarding/photo', [OnboardingController::class, 'updatePhoto'])
+            ->name('petugas.onboarding.photo.update');
 
         Route::get('/petugas/onboarding/password', [OnboardingController::class, 'password'])
             ->name('petugas.onboarding.password');
@@ -175,28 +180,40 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/periode/{periode}/administrasi', [AdministrasiTahunanController::class, 'edit'])
                 ->name('periode.administrasi.edit');
+
             Route::put('/periode/{periode}/administrasi', [AdministrasiTahunanController::class, 'update'])
                 ->name('periode.administrasi.update');
+
             Route::get('/periode/{periode}/bast', [AdministrasiTahunanController::class, 'bast'])
                 ->name('periode.bast');
+
+            // SK Pelaksanaan Super Admin
             Route::get('/periode/{periode}/sk', [SkPelaksanaanController::class, 'index'])
                 ->name('periode.sk.index');
+
             Route::get('/periode/{periode}/sk/create', [SkPelaksanaanController::class, 'create'])
                 ->name('periode.sk.create');
+
             Route::post('/periode/{periode}/sk', [SkPelaksanaanController::class, 'store'])
                 ->name('periode.sk.store');
+
             Route::get('/periode/{periode}/sk/{sk}', [SkPelaksanaanController::class, 'show'])
                 ->name('periode.sk.show');
+
             Route::get('/periode/{periode}/sk/{sk}/edit', [SkPelaksanaanController::class, 'edit'])
                 ->name('periode.sk.edit');
+
             Route::put('/periode/{periode}/sk/{sk}', [SkPelaksanaanController::class, 'update'])
                 ->name('periode.sk.update');
+
             Route::delete('/periode/{periode}/sk/{sk}', [SkPelaksanaanController::class, 'destroy'])
                 ->name('periode.sk.destroy');
+
             Route::get('/periode/{periode}/sk/{sk}/pdf', [SkPelaksanaanController::class, 'pdf'])
                 ->name('periode.sk.pdf');
 
 
+            // Petugas dalam periode tahunan
             Route::get('/periode/{periode}/petugas/{petugas}/edit', [PeriodePetugasController::class, 'edit'])
                 ->name('periode.petugas.edit');
 
@@ -206,6 +223,8 @@ Route::middleware('auth')->group(function () {
             Route::delete('/periode/{periode}/petugas/{petugas}', [PeriodePetugasController::class, 'destroy'])
                 ->name('periode.petugas.destroy');
 
+
+            // Import Petugas
             Route::get('/periode/{periode}/import/{jenis}', [PetugasImportController::class, 'create'])
                 ->whereIn('jenis', ['mitra', 'organik'])
                 ->name('import.create');
@@ -390,6 +409,42 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/kegiatan/{kegiatan}/bast/{bast}/download', [BastController::class, 'download'])
                 ->name('bast.download');
+
+
+            // =================================================
+            // SK PELAKSANAAN ADMIN
+            // Materi berasal dari Super Admin,
+            // data kegiatan dilengkapi oleh Admin
+            // =================================================
+
+            Route::get('/kegiatan/{kegiatan}/sk', [AdminSkPelaksanaanController::class, 'index'])
+                ->name('kegiatan.sk.index');
+
+            Route::post('/kegiatan/{kegiatan}/sk/{template}/gunakan', [AdminSkPelaksanaanController::class, 'useTemplate'])
+                ->name('kegiatan.sk.use-template');
+
+            Route::get('/kegiatan/{kegiatan}/sk/{sk}/edit', [AdminSkPelaksanaanController::class, 'edit'])
+                ->name('kegiatan.sk.edit');
+
+            Route::put('/kegiatan/{kegiatan}/sk/{sk}', [AdminSkPelaksanaanController::class, 'update'])
+                ->name('kegiatan.sk.update');
+
+            Route::get('/kegiatan/{kegiatan}/sk/{sk}/pdf', [AdminSkPelaksanaanController::class, 'pdf'])
+                ->name('kegiatan.sk.pdf');
+
+
+            // =================================================
+            // DAFTAR HONOR
+            // =================================================
+
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'index'])
+                ->name('daftar-honor.index');
+
+            Route::put('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'update'])
+                ->name('daftar-honor.update');
+
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor/pdf', [DaftarHonorController::class, 'pdf'])
+                ->name('daftar-honor.pdf');
 
 
             // Monitoring Honor
