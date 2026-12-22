@@ -1,57 +1,51 @@
 @extends('layouts.app')
-@section('title','Petugas Periode '.$periode->tahun.' · Super Admin')
+@section('title','Periode '.$periode->tahun.' · Super Admin')
 @section('content')
-<div class="sa-page container-fluid px-0"><div class="mb-3"><a href="{{ route('super-admin.periode.index') }}" class="small text-decoration-none">← Daftar Periode</a><h2 class="fw-bold mt-2 mb-1">Periode {{ $periode->tahun }}</h2><p class="text-secondary">Import dapat dilakukan berulang kali. Data petugas yang sudah ada diperbarui berdasarkan email; petugas lain yang tidak ada di file tidak dihapus.</p></div>
-@if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
-@if(session('import_report'))
-@php($r=session('import_report'))
-<div class="card border-0 shadow-sm p-3 p-lg-4 mb-3">
-    <strong class="fs-5">Ringkasan import</strong>
-    <div class="d-flex flex-wrap gap-3 mt-2 mb-3">
-        <span>Akun baru: <b>{{ $r['created'] }}</b></span>
-        <span>Diperbarui: <b>{{ $r['updated'] }}</b></span>
-        <span>Tidak valid: <b>{{ $r['invalid'] }}</b></span>
-    </div>
-    @if(!empty($r['default_password']))
-        <div class="alert alert-warning mb-3">
-            <div class="fw-bold mb-1">Password login untuk {{ $r['created'] + $r['updated'] }} akun yang berhasil diproses</div>
-            <div class="d-flex align-items-center flex-wrap gap-2">
-                <code class="fs-6 user-select-all">{{ $r['default_password'] }}</code>
-            </div>
-            <small class="d-block mt-2">Password ini diterapkan pada seluruh akun yang berhasil diproses dalam import ini, baik akun baru maupun akun yang diperbarui. Username setiap akun tercantum pada tabel di bawah. Bagikan kredensial secara pribadi dan minta petugas mengganti password saat login pertama.</small>
+<div class="sa-page sa-period-workspace">
+    <div class="sa-page-topbar mb-3"><a class="btn btn-outline-secondary sa-back-dashboard" href="{{ route('super-admin.dashboard') }}"><i class="bi bi-arrow-left me-1"></i>Kembali ke Dashboard</a></div>
+    <nav class="sa-breadcrumb mb-3"><a href="{{ route('super-admin.dashboard') }}"><i class="bi bi-grid me-1"></i>Dashboard Super Admin</a><span>/</span><span>Periode {{ $periode->tahun }}</span></nav>
+    <header class="sa-page-heading mb-4"><div><span class="sa-eyebrow">PENGELOLAAN TAHUNAN</span><h1>Periode {{ $periode->tahun }}</h1><p>Kelola petugas, dokumen, dan administrasi untuk tahun anggaran ini.</p></div></header>
+    @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
+    @if($errors->any())<div class="alert alert-danger"><strong>Periksa data:</strong><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+    @if(session('import_report'))
+        @php($r=session('import_report'))
+        <section class="sa-report card mb-4"><div class="d-flex flex-wrap justify-content-between gap-3"><div><h2>Hasil import</h2><p class="mb-0 text-secondary">Ringkasan pemrosesan data petugas.</p></div><div class="sa-report-stats"><span><b>{{ $r['created'] }}</b> akun baru</span><span><b>{{ $r['updated'] }}</b> diperbarui</span><span><b>{{ $r['invalid'] }}</b> baris tidak valid</span></div></div>
+        @if(!empty($r['default_password']))<div class="alert alert-warning mt-3 mb-2"><strong>Password awal:</strong> <code class="user-select-all">{{ $r['default_password'] }}</code><div class="small mt-1">Sampaikan secara pribadi kepada petugas. Petugas wajib mengganti password saat login pertama.</div></div>@endif
+        @if(!empty($r['credentials']))<div class="table-responsive mt-3"><table class="table table-sm"><thead><tr><th>Nama</th><th>Email</th><th>Username</th><th>Status</th></tr></thead><tbody>@foreach($r['credentials'] as $account)<tr><td>{{ $account['name'] }}</td><td>{{ $account['email'] }}</td><td><code>{{ $account['username'] }}</code></td><td>{{ $account['account_status'] }}</td></tr>@endforeach</tbody></table></div>@endif
+        @if(!empty($r['skipped']))<ul class="text-danger small mb-0">@foreach($r['skipped'] as $msg)<li>{{ $msg }}</li>@endforeach</ul>@endif</section>
+    @endif
+    <section class="sa-module-nav mb-4" aria-label="Menu pengelolaan periode">
+        <a class="active" href="#kelola-petugas"><i class="bi bi-people"></i><span>Kelola Petugas</span></a>
+        <a href="{{ route('super-admin.periode.sk.index',$periode) }}"><i class="bi bi-file-earmark-text"></i><span>Kelola SK</span></a>
+        <a href="{{ route('super-admin.periode.bast',$periode) }}"><i class="bi bi-folder2"></i><span>Kelola BAST</span></a>
+        <a href="{{ route('super-admin.periode.administrasi.edit',$periode) }}"><i class="bi bi-bank"></i><span>Kuasa Penggunaan Anggaran</span></a>
+    </section>
+    <section id="kelola-petugas" class="sa-import-grid mb-4">
+        <article class="sa-import-card mitra"><div class="sa-import-icon"><i class="bi bi-person-workspace"></i></div><div><span>Petugas Mitra</span><strong>{{ $counts['mitra'] ?? 0 }}</strong><small>Import daftar mitra untuk periode {{ $periode->tahun }}.</small></div><a href="{{ route('super-admin.import.create',[$periode,'mitra']) }}" class="btn"> <i class="bi bi-upload me-1"></i>Import Mitra</a></article>
+        <article class="sa-import-card organik"><div class="sa-import-icon"><i class="bi bi-person-badge"></i></div><div><span>Pegawai Organik BPS</span><strong>{{ $counts['organik_bps'] ?? 0 }}</strong><small>Import daftar pegawai organik untuk periode {{ $periode->tahun }}.</small></div><a href="{{ route('super-admin.import.create',[$periode,'organik']) }}" class="btn"><i class="bi bi-upload me-1"></i>Import Organik</a></article>
+    </section>
+    <section class="sa-list-card card mb-4">
+        <div class="sa-list-heading"><div><span class="sa-eyebrow">DATA KEPEGAWAIAN</span><h2>Daftar Petugas Periode {{ $periode->tahun }}</h2><p>Daftar dipisahkan berdasarkan jenis petugas agar lebih mudah diperiksa.</p></div><form method="GET" action="{{ route('super-admin.periode.show',$periode) }}" class="sa-search-form"><label class="form-label" for="periode-search">Cari petugas</label><div class="sa-search-control"><span class="sa-search-icon"><i class="bi bi-search"></i></span><input id="periode-search" class="form-control" type="search" name="q" value="{{ $search }}" placeholder="Nama, email, username, ID Sobat, atau NIP"><button class="btn btn-dark" type="submit">Cari</button></div>@if($search)<a href="{{ route('super-admin.periode.show',$periode) }}" class="sa-clear-search"><i class="bi bi-x-circle me-1"></i>Hapus pencarian</a>@endif</form></div>
+        <div class="sa-table-section"><div class="sa-table-title"><div><h3>Petugas Mitra</h3><span>{{ $mitra->total() }} data</span></div><span class="sa-type-pill mitra-pill">Mitra</span></div>
+            <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Nama</th><th>Email / Username</th><th>ID Sobat</th><th>Kontak</th><th>Status Akun</th><th>Dibuat</th><th>Aksi</th></tr></thead><tbody>
+            @forelse($mitra as $item)@php($account=$item->user)<tr><td class="fw-semibold">{{ $item->nama_lengkap ?: ($account?->name ?? '—') }}</td><td><div>{{ $account?->email ?? '—' }}</div><small class="text-secondary">{{ $account?->username ?? '—' }}</small></td><td>{{ $item->pivot->identitas_import ?: ($item->sobat_id ?: '—') }}</td><td><div>{{ $item->nomor_whatsapp ?: '—' }}</div><small class="text-secondary">BSI: {{ $item->nomor_rekening_bsi ?: '—' }}</small></td><td>@if($account?->onboarding_required)<span class="sa-status pending">Belum lengkap</span>@else<span class="sa-status complete">Aktif</span>@endif @if($account?->must_change_password)<small class="d-block text-secondary mt-1">Password awal</small>@endif</td><td class="text-nowrap">{{ $account?->created_at?->format('d/m/Y') ?? '—' }}</td><td><div class="sa-row-actions"><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editPegawai{{ $item->id }}"><i class="bi bi-pencil me-1"></i>Edit</button><form method="POST" action="{{ route('super-admin.periode.petugas.destroy',[$periode,$item]) }}" onsubmit="return confirm('Hapus petugas ini dari periode {{ $periode->tahun }}? Akun global tetap dipertahankan.')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Hapus</button></form></div></td></tr>
+            @empty<tr><td colspan="7" class="text-center text-secondary py-4">Belum ada data Mitra yang sesuai.</td></tr>@endforelse
+            </tbody></table></div>{{ $mitra->links('pagination::bootstrap-5') }}
         </div>
-    @endif
-    @if(!empty($r['credentials']))
-        <h6 class="fw-bold mb-2">Informasi akun petugas</h6>
-        <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-2">
-                <thead><tr><th>Nama</th><th>Email</th><th>Username</th><th>Status akun</th><th>Password login</th></tr></thead>
-                <tbody>
-                @foreach($r['credentials'] as $account)
-                    <tr>
-                        <td>{{ $account['name'] }}</td>
-                        <td>{{ $account['email'] }}</td>
-                        <td><code>{{ $account['username'] ?: '—' }}</code></td>
-                        <td>{{ $account['account_status'] }}</td>
-                        <td><code>{{ $r['default_password'] ?? '—' }}</code><div class="small text-secondary">Wajib diganti saat login pertama</div></td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
+        <div class="sa-table-section"><div class="sa-table-title"><div><h3>Pegawai Organik BPS</h3><span>{{ $organik->total() }} data</span></div><span class="sa-type-pill organik-pill">Organik BPS</span></div>
+            <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Nama</th><th>Email / Username</th><th>NIP</th><th>Pangkat / Golongan</th><th>Kontak</th><th>Status Akun</th><th>Aksi</th></tr></thead><tbody>
+            @forelse($organik as $item)@php($account=$item->user)<tr><td class="fw-semibold">{{ $item->nama_lengkap ?: ($account?->name ?? '—') }}</td><td><div>{{ $account?->email ?? '—' }}</div><small class="text-secondary">{{ $account?->username ?? '—' }}</small></td><td>{{ $item->pivot->identitas_import ?: ($item->nip ?: '—') }}</td><td>{{ $item->pangkat ? $item->pangkat.' ('.$item->golongan.')' : '—' }}</td><td><div>{{ $item->nomor_whatsapp ?: '—' }}</div><small class="text-secondary">BSI: {{ $item->nomor_rekening_bsi ?: '—' }}</small></td><td>@if($account?->onboarding_required)<span class="sa-status pending">Belum lengkap</span>@else<span class="sa-status complete">Aktif</span>@endif @if($account?->must_change_password)<small class="d-block text-secondary mt-1">Password awal</small>@endif</td><td><div class="sa-row-actions"><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editPegawai{{ $item->id }}"><i class="bi bi-pencil me-1"></i>Edit</button><form method="POST" action="{{ route('super-admin.periode.petugas.destroy',[$periode,$item]) }}" onsubmit="return confirm('Hapus pegawai ini dari periode {{ $periode->tahun }}? Akun global tetap dipertahankan.')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Hapus</button></form></div></td></tr>
+            @empty<tr><td colspan="7" class="text-center text-secondary py-4">Belum ada data Organik BPS yang sesuai.</td></tr>@endforelse
+            </tbody></table></div>{{ $organik->links('pagination::bootstrap-5') }}
         </div>
-    @endif
-    @if(count($r['skipped']))
-        <ul class="small text-danger mt-2 mb-0">@foreach($r['skipped'] as $msg)<li>{{ $msg }}</li>@endforeach</ul>
-    @endif
+    </section>
+    @foreach($mitra->getCollection()->merge($organik->getCollection()) as $item)
+        @php($account=$item->user)@php($jenisPegawai=$item->pivot->jenis_petugas)
+        <div class="modal fade" id="editPegawai{{ $item->id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"><div class="modal-content border-0 shadow"><div class="modal-header"><div><span class="sa-eyebrow">{{ $jenisPegawai==='mitra'?'PETUGAS MITRA':'PEGAWAI ORGANIK BPS' }}</span><h5 class="modal-title fw-bold">Edit Data Pegawai</h5></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+        <form method="POST" action="{{ route('super-admin.periode.petugas.update',[$periode,$item]) }}">@csrf @method('PUT')<div class="modal-body"><div class="row g-3"><div class="col-md-6"><label class="form-label">Nama Lengkap</label><input class="form-control" name="nama" value="{{ $item->nama_lengkap ?: ($account?->name ?? '') }}" required></div><div class="col-md-6"><label class="form-label">Email</label><input class="form-control" type="email" name="email" value="{{ $account?->email }}"></div><div class="col-md-6"><label class="form-label">{{ $jenisPegawai==='mitra'?'ID Sobat':'NIP' }}</label><input class="form-control" name="identitas_import" value="{{ $item->pivot->identitas_import ?: ($jenisPegawai==='mitra'?$item->sobat_id:$item->nip) }}"></div><div class="col-md-6"><label class="form-label">NIK</label><input class="form-control" name="nik" value="{{ $item->nik }}" maxlength="20" inputmode="numeric"></div><div class="col-md-6"><label class="form-label">Nomor HP / WhatsApp</label><input class="form-control" name="nomor_whatsapp" value="{{ $item->nomor_whatsapp }}" inputmode="tel"></div><div class="col-md-6"><label class="form-label">Nomor Rekening BSI</label><input class="form-control" name="nomor_rekening_bsi" value="{{ $item->nomor_rekening_bsi }}" inputmode="numeric"></div>
+        @if($jenisPegawai==='organik_bps')<div class="col-12"><label class="form-label">Pangkat dan Golongan</label><select class="form-select" name="golongan" required><option value="">Pilih pangkat & golongan</option>@foreach(['II/a'=>'Pengatur Muda','II/b'=>'Pengatur Muda Tingkat I','II/c'=>'Pengatur','II/d'=>'Pengatur Tingkat I','III/a'=>'Penata Muda','III/b'=>'Penata Muda Tingkat I','III/c'=>'Penata','III/d'=>'Penata Tingkat I','IV/a'=>'Pembina','IV/b'=>'Pembina Tingkat I','IV/c'=>'Pembina Utama Muda','IV/d'=>'Pembina Utama Madya'] as $gol=>$pangkat)<option value="{{ $gol }}" @selected($item->golongan===$gol)>{{ $gol }} — {{ $pangkat }}</option>@endforeach</select></div>@endif
+        </div></div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button><button class="btn btn-warning fw-semibold">Simpan Perubahan</button></div></form></div></div></div>
+    @endforeach
+    <p class="sa-footnote"><i class="bi bi-info-circle me-1"></i>Keanggotaan petugas dicatat per periode. Menghapus dari periode tidak menghapus akun global maupun riwayat penugasan.</p>
 </div>
-@endif
-<style>
-.sa-import-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border:1px solid transparent!important;border-radius:10px!important;color:#fff!important;font-weight:700!important;text-decoration:none!important;box-shadow:0 3px 8px rgba(0,0,0,.12);transition:filter .15s ease,transform .15s ease}
-.sa-import-btn:hover,.sa-import-btn:focus{color:#fff!important;filter:brightness(.94);transform:translateY(-1px)}
-.sa-import-btn-mitra{background:#e88719!important;border-color:#e88719!important}
-.sa-import-btn-organik{background:#278a55!important;border-color:#278a55!important}
-</style>
-<div class="row g-3 mb-4"><div class="col-md-6"><div class="card border-0 shadow-sm p-4 h-100"><div class="text-secondary small">Petugas Mitra</div><div class="fs-2 fw-bold">{{ $counts['mitra'] ?? 0 }}</div><a class="sa-import-btn sa-import-btn-mitra mt-3" href="{{ route('super-admin.import.create',[$periode,'mitra']) }}">Import Petugas Mitra</a></div></div><div class="col-md-6"><div class="card border-0 shadow-sm p-4 h-100"><div class="text-secondary small">Petugas Organik BPS</div><div class="fs-2 fw-bold">{{ $counts['organik_bps'] ?? 0 }}</div><a class="sa-import-btn sa-import-btn-organik mt-3" href="{{ route('super-admin.import.create',[$periode,'organik']) }}">Import Petugas Organik</a></div></div></div>
-<div class="card border-0 shadow-sm p-3 p-lg-4 mb-3"><h5 class="fw-bold">Daftar Petugas Periode {{ $periode->tahun }}</h5><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Nama</th><th>Email</th><th>Jenis</th><th>ID Sobat / NIP</th><th class="text-end">Aksi</th></tr></thead><tbody>@forelse($petugas as $item)<tr><td>{{ $item->nama_lengkap }}</td><td>{{ $item->user?->email ?? '—' }}</td><td>{{ $item->pivot->jenis_petugas === 'mitra' ? 'Mitra' : 'Organik BPS' }}</td><td>{{ $item->pivot->identitas_import ?: '—' }}</td><td class="text-end text-nowrap"><a href="{{ route('super-admin.periode.petugas.edit', [$periode, $item]) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil-square me-1"></i>Edit</a> <form method="POST" action="{{ route('super-admin.periode.petugas.destroy', [$periode, $item]) }}" class="d-inline" onsubmit="return confirm('Hapus petugas ini dari periode {{ $periode->tahun }}? Akun global dan riwayat penugasan tetap dipertahankan.')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Hapus</button></form></td></tr>@empty<tr><td colspan="5" class="text-center text-secondary py-4">Belum ada petugas pada periode ini.</td></tr>@endforelse</tbody></table></div></div>
-<div class="alert alert-info small">Akun petugas disimpan satu kali secara global. Keanggotaan periode dicatat terpisah. Admin tetap dapat memilih seluruh akun petugas, termasuk akun dari tahun-tahun sebelumnya, saat membuat penugasan.</div></div>
 @endsection

@@ -1,18 +1,16 @@
 @extends('layouts.app')
-@section('title', 'Edit Petugas · Periode '.$periode->tahun)
+@section('title','Edit Pegawai · Periode '.$periode->tahun)
 @section('content')
-<div class="sa-page container-fluid px-0">
-    <div class="mb-3"><a href="{{ route('super-admin.periode.show', $periode) }}" class="small text-decoration-none">← Kembali ke Periode {{ $periode->tahun }}</a><h2 class="fw-bold mt-2 mb-1">Edit Petugas</h2><p class="text-secondary mb-0">Perbarui data petugas pada periode ini.</p></div>
-    <div class="card border-0 shadow-sm p-3 p-lg-4" style="max-width:680px">
-        <form method="POST" action="{{ route('super-admin.periode.petugas.update', [$periode, $petugas]) }}">
-            @csrf @method('PUT')
-            <div class="mb-3"><label class="form-label fw-semibold">Nama</label><input class="form-control" name="nama" value="{{ old('nama', $petugas->nama_lengkap) }}" required maxlength="255"></div>
-            <div class="mb-3"><label class="form-label fw-semibold">Email</label><input class="form-control" type="email" name="email" value="{{ old('email', $petugas->user?->email) }}" required maxlength="255"></div>
-            @php($jenis = $periode->petugas()->whereKey($petugas->id)->first()->pivot->jenis_petugas)
-            <div class="mb-3"><label class="form-label fw-semibold">{{ $jenis === 'mitra' ? 'ID Sobat' : 'NIP' }} <span class="text-secondary fw-normal">(boleh kosong untuk Mitra)</span></label><input class="form-control" name="identitas_import" value="{{ old('identitas_import', $periode->petugas()->whereKey($petugas->id)->first()->pivot->identitas_import) }}" maxlength="40"></div>
-            @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
-            <div class="d-flex gap-2"><a href="{{ route('super-admin.periode.show', $periode) }}" class="btn btn-outline-secondary">Batal</a><button class="btn btn-primary fw-semibold">Simpan Perubahan</button></div>
-        </form>
-    </div>
-</div>
+<div class="sa-page container-fluid px-0"><div class="mb-3"><a href="{{ route('super-admin.periode.show',$periode) }}" class="small text-decoration-none">← Kembali ke Periode {{ $periode->tahun }}</a><h2 class="fw-bold mt-2 mb-1">Edit Data {{ $jenis==='mitra'?'Petugas Mitra':'Pegawai Organik' }}</h2><p class="text-secondary">Perubahan data dicatat sebagai riwayat dan tidak menimpa catatan sebelumnya.</p></div>
+@if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
+<div class="card border-0 shadow-sm p-3 p-lg-4 mb-4" style="max-width:760px"><form method="POST" action="{{ route('super-admin.periode.petugas.update',[$periode,$petugas]) }}">@csrf @method('PUT')
+<div class="mb-3"><label class="form-label fw-semibold">Nama Lengkap</label><input class="form-control" name="nama" value="{{ old('nama',$petugas->nama_lengkap) }}" required></div>
+<div class="mb-3"><label class="form-label fw-semibold">Email</label><input class="form-control" type="email" name="email" value="{{ old('email',$petugas->user?->email) }}"></div>
+<div class="mb-3"><label class="form-label fw-semibold">{{ $jenis==='mitra'?'ID Sobat':'NIP' }}</label><input class="form-control" name="identitas_import" value="{{ old('identitas_import',$petugas->pivot?->identitas_import ?? ($jenis==='mitra'?$petugas->sobat_id:$petugas->nip)) }}"></div>
+@if($jenis==='organik_bps')<div class="mb-3"><label class="form-label fw-semibold">Pangkat dan Golongan *</label><select class="form-select" name="golongan" required><option value="">Pilih pangkat & golongan</option>@foreach(['II/a'=>'Pengatur Muda','II/b'=>'Pengatur Muda Tingkat I','II/c'=>'Pengatur','II/d'=>'Pengatur Tingkat I','III/a'=>'Penata Muda','III/b'=>'Penata Muda Tingkat I','III/c'=>'Penata','III/d'=>'Penata Tingkat I','IV/a'=>'Pembina','IV/b'=>'Pembina Tingkat I','IV/c'=>'Pembina Utama Muda','IV/d'=>'Pembina Utama Madya'] as $gol=>$pangkat)<option value="{{ $gol }}" @selected(old('golongan',$petugas->golongan)===$gol)>{{ $gol }} - {{ $pangkat }}</option>@endforeach</select></div>@endif
+@if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+<div class="d-flex gap-2"><a href="{{ route('super-admin.periode.show',$periode) }}" class="btn btn-outline-secondary">Batal</a><button class="btn btn-warning fw-semibold">Simpan Perubahan</button></div></form></div>
+<div class="card border-0 shadow-sm p-3 p-lg-4"><h5 class="fw-bold">Riwayat Perubahan Data</h5><div class="table-responsive"><table class="table table-sm table-hover align-middle"><thead><tr><th>Tanggal</th><th>Data yang Diubah</th><th>Sebelum</th><th>Sesudah</th><th>Diubah Oleh</th></tr></thead><tbody>
+@forelse($petugas->dataHistories as $history)<tr><td class="text-nowrap">{{ $history->created_at->format('d/m/Y H:i') }}</td><td>{{ str_replace('_',' ',ucfirst($history->field)) }}</td><td>{{ $history->nilai_sebelum ?: '—' }}</td><td>{{ $history->nilai_sesudah ?: '—' }}</td><td>{{ $history->changedBy?->name ?? 'Akun dihapus' }}</td></tr>@empty<tr><td colspan="5" class="text-center text-secondary py-3">Belum ada riwayat perubahan.</td></tr>@endforelse
+</tbody></table></div></div></div>
 @endsection

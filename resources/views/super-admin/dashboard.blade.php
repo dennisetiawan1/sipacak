@@ -1,26 +1,23 @@
 @extends('layouts.app')
 @section('title', 'Dashboard Super Admin · SIPACAK')
 @section('content')
-<div class="container-fluid px-0 sa-page">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <div><div class="text-uppercase small fw-bold text-secondary">SIPACAK · Super Admin</div><h2 class="fw-bold mb-1">Dashboard Pengelolaan Akun</h2><p class="text-secondary mb-0">Kelola akun petugas dan proses onboarding. Fitur kegiatan tetap dikelola Admin.</p></div>
-        <a href="{{ route('super-admin.periode.index') }}" class="btn btn-warning fw-semibold"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Kelola Periode Tahunan</a>
-    </div>
+<div class="sa-page container-fluid px-0">
+    <section class="sa-welcome mb-4">
+        <div><span class="sa-eyebrow">SIPACAK · PANEL PENGELOLAAN</span><h1>Dashboard Super Admin</h1><p>Kelola periode tahunan, data petugas, dan administrasi pelaksanaan kegiatan BPS Kabupaten Ogan Ilir.</p></div>
+        <div class="sa-welcome-icon"><i class="bi bi-grid-1x2-fill"></i></div>
+    </section>
     <div class="row g-3 mb-4">
-        @foreach([['Total akun petugas',$total,'people'],['Petugas Mitra',$mitra,'person-badge'],['Petugas Organik BPS',$organik,'building'],['Biodata belum lengkap',$profilBelum,'clipboard'],['Belum ganti password',$passwordDefault,'key']] as [$label,$value,$icon])
-        <div class="col-6 col-xl">
-            <div class="card border-0 shadow-sm h-100 p-3">
-                <div class="d-flex align-items-center justify-content-between gap-2"><div><div class="small text-secondary mb-1">{{ $label }}</div><div class="fs-3 fw-bold">{{ number_format($value) }}</div></div><span class="rounded-3 bg-warning-subtle text-warning-emphasis d-flex align-items-center justify-content-center" style="width:44px;height:44px"><i class="bi bi-{{ $icon }} fs-4"></i></span></div>
-            </div>
-        </div>
-        @endforeach
+        <div class="col-12 col-sm-6 col-xl-4"><div class="sa-stat-card"><span class="sa-stat-icon orange"><i class="bi bi-calendar3"></i></span><div><small>Periode Tersedia</small><strong>{{ $periodes->count() }}</strong></div></div></div>
+        <div class="col-12 col-sm-6 col-xl-4"><div class="sa-stat-card"><span class="sa-stat-icon green"><i class="bi bi-people"></i></span><div><small>Total Keanggotaan Periode</small><strong>{{ $totalPetugas }}</strong></div></div></div>
+        <div class="col-12 col-sm-6 col-xl-4"><div class="sa-stat-card"><span class="sa-stat-icon blue"><i class="bi bi-file-earmark-text"></i></span><div><small>SK Pelaksanaan</small><strong>{{ $periodes->sum('sk_pelaksanaan_count') }}</strong></div></div></div>
     </div>
-    <div class="row g-3">
-        <div class="col-md-6"><a href="{{ route('super-admin.petugas.index') }}" class="card border-0 shadow-sm p-4 h-100 text-decoration-none text-dark"><div class="d-flex gap-3"><span class="sa-action-icon"><i class="bi bi-people"></i></span><div><h5 class="fw-bold mb-1">Daftar Akun Petugas</h5><p class="text-secondary mb-0">Cari akun, lihat ID Sobat, jenis petugas, status biodata, dan status password.</p></div></div></a></div>
-        <div class="col-md-6"><a href="{{ route('super-admin.periode.index') }}" class="card border-0 shadow-sm p-4 h-100 text-decoration-none text-dark"><div class="d-flex gap-3"><span class="sa-action-icon"><i class="bi bi-calendar-range"></i></span><div><h5 class="fw-bold mb-1">Periode Tahunan</h5><p class="text-secondary mb-0">Buat periode dan import daftar petugas Mitra maupun Organik secara terpisah.</p></div></div></a></div>
-    </div>
+    <section class="sa-section-head"><div><span class="sa-eyebrow">PENGELOLAAN TAHUNAN</span><h2>Riwayat Periode Tahun</h2><p>Pilih tahun untuk membuka seluruh pengelolaan pada periode tersebut.</p></div><a href="{{ route('super-admin.periode.index') }}" class="btn btn-warning fw-semibold"><i class="bi bi-plus-lg me-1"></i>Tambah Periode</a></section>
+    <div class="row g-3">@forelse($periodes as $periode)<div class="col-12 col-md-6 col-xl-4"><a href="{{ route('super-admin.periode.show',$periode) }}" class="sa-period-card"><div class="sa-period-top"><span class="sa-period-icon"><i class="bi bi-calendar-event"></i></span><span class="sa-period-arrow"><i class="bi bi-arrow-up-right"></i></span></div><strong>{{ $periode->tahun }}</strong><div class="sa-period-meta"><span><i class="bi bi-people me-1"></i>{{ $periode->petugas_count }} petugas</span><span><i class="bi bi-file-earmark-text me-1"></i>{{ $periode->sk_pelaksanaan_count }} SK</span></div><div class="sa-period-link">Buka pengelolaan periode <i class="bi bi-arrow-right"></i></div></a></div>@empty<div class="col-12"><div class="sa-empty-state"><i class="bi bi-calendar2-plus"></i><h3>Belum ada periode tahunan</h3><p>Buat periode pertama untuk mulai mengelola data tahunan.</p><a href="{{ route('super-admin.periode.index') }}" class="btn btn-warning fw-semibold">Buat Periode</a></div></div>@endforelse</div>
 </div>
-<style>
-.sa-page .card{border-radius:16px}.sa-action-icon{width:48px;height:48px;flex:0 0 48px;border-radius:14px;background:#fff2df;color:#df8414;display:grid;place-items:center;font-size:1.35rem}
-</style>
 @endsection
+@push('styles')
+<style>
+.sa-page{--sa-ink:#1d2939;--sa-muted:#667085;color:var(--sa-ink);max-width:1440px;margin-inline:auto}.sa-welcome{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:clamp(22px,4vw,36px);border-radius:20px;background:linear-gradient(120deg,#fff8ed,#fff 65%);border:1px solid #f2e5d2}.sa-eyebrow{font-size:.72rem;letter-spacing:.11em;font-weight:800;color:#b86a13}.sa-welcome h1{font-size:clamp(1.55rem,3vw,2.1rem);font-weight:800;margin:8px 0}.sa-welcome p,.sa-section-head p{color:var(--sa-muted);margin:0;max-width:680px}.sa-welcome-icon{width:68px;height:68px;flex:0 0 68px;border-radius:18px;background:#f6dfbd;color:#a95d0c;display:grid;place-items:center;font-size:1.8rem}.sa-stat-card{display:flex;align-items:center;gap:15px;background:#fff;border:1px solid #eaecf0;border-radius:16px;padding:19px;min-height:104px;box-shadow:0 4px 16px #10182808}.sa-stat-icon{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:1.25rem}.sa-stat-icon.orange{background:#fff0dc;color:#b86a13}.sa-stat-icon.green{background:#e6f5ec;color:#23834d}.sa-stat-icon.blue{background:#e8f1ff;color:#2764b0}.sa-stat-card small{display:block;color:var(--sa-muted);font-weight:600}.sa-stat-card strong{display:block;font-size:1.65rem;line-height:1.3}.sa-section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:30px 0 16px}.sa-section-head h2{font-size:1.35rem;font-weight:800;margin:5px 0}.sa-period-card{display:block;height:100%;padding:22px;border:1px solid #eaecf0;border-radius:17px;background:#fff;color:inherit;text-decoration:none;box-shadow:0 4px 16px #10182808;transition:.18s}.sa-period-card:hover{transform:translateY(-3px);border-color:#edbd7b;box-shadow:0 12px 25px #10182812}.sa-period-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.sa-period-icon{width:43px;height:43px;border-radius:12px;background:#fff1df;color:#c27418;display:grid;place-items:center;font-size:1.2rem}.sa-period-arrow{color:#98a2b3}.sa-period-card>strong{font-size:2rem;font-weight:800}.sa-period-meta{display:flex;flex-wrap:wrap;gap:14px;color:var(--sa-muted);font-size:.84rem;margin:8px 0 18px}.sa-period-link{padding-top:13px;border-top:1px solid #f0f1f3;color:#a45f13;font-weight:700;font-size:.88rem;display:flex;justify-content:space-between}.sa-empty-state{text-align:center;background:#fff;border:1px dashed #d0d5dd;border-radius:18px;padding:42px 20px}.sa-empty-state>i{font-size:2rem;color:#c47a22}.sa-empty-state h3{font-size:1.1rem;font-weight:800;margin:12px 0 5px}.sa-empty-state p{color:var(--sa-muted)}
+@media(max-width:575.98px){.sa-welcome{align-items:flex-start}.sa-welcome-icon{width:46px;height:46px;flex-basis:46px;font-size:1.2rem;border-radius:13px}.sa-section-head{align-items:stretch;flex-direction:column}.sa-section-head .btn{width:100%}.sa-stat-card{padding:15px;min-height:88px}.sa-period-card{padding:18px}}
+</style>
+@endpush
