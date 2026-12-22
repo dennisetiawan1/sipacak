@@ -21,7 +21,8 @@ use App\Http\Controllers\Admin\{
     MonitoringController,
     SubKegiatanController,
     SubKegiatanDashboardController,
-    PendapatanController
+    PendapatanController,
+    PerjanjianKerjaController
 };
 
 use App\Http\Controllers\Petugas\{
@@ -375,6 +376,22 @@ Route::middleware('auth')->group(function () {
             
             Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor/pdf', [DaftarHonorController::class, 'pdf']) 
                 ->name('daftar-honor.pdf');
+
+            // Perjanjian Kerja
+            Route::get('/kegiatan/{kegiatan}/perjanjian', [PerjanjianKerjaController::class, 'index'])
+                ->name('perjanjian.index');
+
+            Route::get('/kegiatan/{kegiatan}/perjanjian/template', [PerjanjianKerjaController::class, 'template'])
+                ->name('perjanjian.template');
+
+            Route::post('/kegiatan/{kegiatan}/perjanjian/import', [PerjanjianKerjaController::class, 'import'])
+                ->name('perjanjian.import');
+
+            Route::get('/kegiatan/{kegiatan}/perjanjian/download-semua', [PerjanjianKerjaController::class, 'downloadSemua'])
+                ->name('perjanjian.download-semua');
+
+            Route::get('/kegiatan/{kegiatan}/perjanjian/{perjanjian}/download', [PerjanjianKerjaController::class, 'download'])
+                ->name('perjanjian.download');
 
 
             // Monitoring Honor

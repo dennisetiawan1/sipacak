@@ -121,6 +121,16 @@
             </span>
             <i class="bi bi-chevron-right sd-arrow"></i>
         </a>
+        <a class="sd-action" href="{{ route('admin.perjanjian.index', $kegiatan) }}?sub_kegiatan_id={{ $subKegiatan->id }}">
+            <span class="sd-icon green">
+                <i class="bi bi-file-earmark-text"></i>
+            </span>
+            <span>
+                <strong>Kelola Perjanjian Kerja</strong>
+                <small>Unggah Excel dan unduh Perjanjian Kerja petugas sub kegiatan ini.</small>
+            </span>
+            <i class="bi bi-chevron-right sd-arrow"></i>
+        </a>
         @else
 
             {{-- Modul khusus Translok --}}
