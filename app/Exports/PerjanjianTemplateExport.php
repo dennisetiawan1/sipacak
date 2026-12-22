@@ -27,9 +27,9 @@ class PerjanjianTemplateExport implements FromArray, WithHeadings, ShouldAutoSiz
             ->orderBy('id')->get();
     }
 
-   public function headings(): array
+    public function headings(): array
     {
-        return ['Nama Petugas', 'Pekerjaan', 'Alamat', 'Nomor Perjanjian', 'Tanggal Perjanjian'];
+        return ['Nama Petugas', 'Pekerjaan', 'Alamat'];
     }
 
     public function array(): array
@@ -37,7 +37,7 @@ class PerjanjianTemplateExport implements FromArray, WithHeadings, ShouldAutoSiz
         return PerjanjianKerjaService::honorAssignments($this->kegiatan->id, $this->subKegiatanId)
             ->unique('petugas_id')
             ->sortBy(fn ($a) => mb_strtolower($a->petugas->nama_lengkap))
-            ->map(fn ($a) => [$a->petugas->nama_lengkap, '', '', '', ''])
+            ->map(fn ($a) => [$a->petugas->nama_lengkap, '', ''])
             ->values()->all();
     }
 }

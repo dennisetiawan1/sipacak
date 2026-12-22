@@ -15,7 +15,7 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class PerjanjianKerjaController extends Controller
 {
-    private const REQUIRED_HEADERS = ['nama_petugas', 'pekerjaan', 'alamat', 'nomor_perjanjian', 'tanggal_perjanjian'];
+    private const REQUIRED_HEADERS = ['nama_petugas', 'pekerjaan', 'alamat'];
 
     public function index(Request $request, Kegiatan $kegiatan)
     {
@@ -43,6 +43,9 @@ class PerjanjianKerjaController extends Controller
             'alamat_unit_kerja' => $admin?->alamat_unit_kerja ?? 'Jl. Palembang Prabumulih KM. 32 Indralaya Utara',
             'tanggal_berakhir' => $admin?->tanggal_berakhir?->toDateString() ?? $akhirDefault?->toDateString(),
             'ganti_rugi' => $admin?->ganti_rugi ?? '',
+            'tanggal_perjanjian' => $admin?->tanggal_perjanjian?->toDateString() ?? now()->toDateString(),
+            'format_nomor' => $admin?->format_nomor ?? 'B-{no}/16100/' . now()->format('m/Y'),
+            'nomor_awal' => $admin?->nomor_awal ?? 1,
         ];
 
         return view('admin.perjanjian.index', compact('kegiatan', 'subs', 'subKegiatan', 'subId', 'admin', 'prefill'));
@@ -77,6 +80,11 @@ class PerjanjianKerjaController extends Controller
             'tanggal_berakhir' => 'required|date',
             'ganti_rugi' => 'required|integer|min:0',
             'excel' => 'required|file|mimes:xlsx,xls|max:10240',
+            'tanggal_perjanjian' => 'required|date',
+            'format_nomor' => ['required', 'string', 'max:100', function ($attr, $value, $fail) {
+                if (!str_contains($value, '{no}')) $fail('Format nomor harus memuat {no} sebagai tempat angka urut.');
+            }],
+            'nomor_awal' => 'required|integer|min:1',
         ]);
 
         try {
@@ -92,6 +100,7 @@ class PerjanjianKerjaController extends Controller
         }
 
         $headers = array_keys($rows[0]);
+        $urut = (int) $validated['nomor_awal'];
         foreach (self::REQUIRED_HEADERS as $header) {
             if (!in_array($header, $headers, true)) {
                 return back()->withErrors(['excel' => 'Kolom template tidak ditemukan: ' . str_replace('_', ' ', $header) . '. Unduh template terbaru.']);
@@ -110,6 +119,7 @@ class PerjanjianKerjaController extends Controller
         $records = [];
         $errors = [];
         $seen = [];
+        $urut = (int) $validated['nomor_awal'];
 
         foreach ($rows as $index => $row) {
             if (!array_filter($row, fn ($v) => trim((string) $v) !== '')) continue;
@@ -118,14 +128,10 @@ class PerjanjianKerjaController extends Controller
             $name = trim((string) ($row['nama_petugas'] ?? ''));
             $pekerjaan = trim((string) ($row['pekerjaan'] ?? ''));
             $alamat = trim((string) ($row['alamat'] ?? ''));
-            $nomor = trim((string) ($row['nomor_perjanjian'] ?? ''));
-            $tanggal = $this->dateValue($row['tanggal_perjanjian'] ?? null);
 
             if ($name === '') { $errors[] = "Baris {$line}: Nama Petugas wajib diisi."; continue; }
             if ($pekerjaan === '') $errors[] = "Baris {$line}: Pekerjaan wajib diisi.";
             if ($alamat === '') $errors[] = "Baris {$line}: Alamat wajib diisi.";
-            if ($nomor === '') $errors[] = "Baris {$line}: Nomor Perjanjian wajib diisi.";
-            if (!$tanggal) $errors[] = "Baris {$line}: Tanggal Perjanjian kosong atau tidak valid (contoh: 14/07/2026).";
 
             $candidates = $assignments->filter(
                 fn ($a) => mb_strtolower(trim($a->petugas->nama_lengkap)) === mb_strtolower($name)
@@ -146,7 +152,6 @@ class PerjanjianKerjaController extends Controller
             $seen[$petugasId] = true;
 
             // Nominal dihitung otomatis (volume x harga satuan); di sini hanya memastikan datanya lengkap.
-            $honor = [];
             $honorOk = true;
             foreach ($candidates->unique('sub_kegiatan_id') as $a) {
                 $namaSub = $a->subKegiatan?->nama_sub_kegiatan ?? ('#' . $a->sub_kegiatan_id);
@@ -161,15 +166,15 @@ class PerjanjianKerjaController extends Controller
                 }
             }
 
-            if ($pekerjaan === '' || $alamat === '' || $nomor === '' || !$tanggal || !$honorOk) continue;
+            if ($pekerjaan === '' || $alamat === '' || !$honorOk) continue;
 
             $records[] = [
                 'petugas_id' => $petugasId,
-                'nomor_perjanjian' => $nomor,
-                'tanggal_perjanjian' => $tanggal,
+                'nomor_perjanjian' => str_replace('{no}', (string) $urut++, $validated['format_nomor']),
+                'tanggal_perjanjian' => $validated['tanggal_perjanjian'],
                 'pekerjaan' => $pekerjaan,
                 'alamat' => $alamat,
-                'honor' => $honor,
+                'honor' => [],
             ];
         }
 
@@ -195,6 +200,9 @@ class PerjanjianKerjaController extends Controller
                 'alamat_unit_kerja' => $validated['alamat_unit_kerja'],
                 'tanggal_berakhir' => $validated['tanggal_berakhir'],
                 'ganti_rugi' => $validated['ganti_rugi'],
+                'tanggal_perjanjian' => $validated['tanggal_perjanjian'],
+                'format_nomor' => $validated['format_nomor'],
+                'nomor_awal' => $validated['nomor_awal'],
                 'file_excel_path' => $validated['excel']->store('sipacak/perjanjian-excel', 'local'),
                 'file_excel_original_name' => substr($validated['excel']->getClientOriginalName(), 0, 255),
                 'uploaded_at' => now(),

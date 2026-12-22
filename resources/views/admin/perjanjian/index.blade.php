@@ -32,7 +32,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h5 class="mb-1">Unggah data perjanjian</h5>
-            <p class="text-secondary small mb-0">Unduh template, isi pekerjaan, alamat, nomor, tanggal, dan nominal honorarium tiap sub kegiatan. Volume dan satuan diambil dari penugasan. Mengunggah ulang mengganti seluruh data dan PDF sebelumnya.</p>
+            <p class="text-secondary small mb-0">Unduh template dan isi pekerjaan dan alamat tiap petugas. Tanggal dan nomor perjanjian diatur di form. Honorarium dihitung otomatis dari volume penugasan dikali harga satuan honor. Mengunggah ulang mengganti seluruh data dan PDF sebelumnya.</p>
         </div>
         <a class="btn btn-outline-primary" href="{{ route('admin.perjanjian.template', [$kegiatan, 'sub_kegiatan_id' => $subId]) }}"><i class="bi bi-download me-1"></i>Unduh template Excel</a>
     </div>
@@ -67,6 +67,19 @@
         <div class="col-md-6">
             <label class="form-label">Ganti rugi pengunduran diri (Rp)</label>
             <input type="number" min="0" step="1" name="ganti_rugi" class="form-control" value="{{ old('ganti_rugi', $prefill['ganti_rugi']) }}" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="tgl_perjanjian">Tanggal perjanjian</label>
+            <input type="date" id="tgl_perjanjian" name="tanggal_perjanjian" class="form-control" value="{{ old('tanggal_perjanjian', $prefill['tanggal_perjanjian']) }}" required>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label" for="format_nomor">Format nomor perjanjian</label>
+            <input type="text" id="format_nomor" name="format_nomor" class="form-control" value="{{ old('format_nomor', $prefill['format_nomor']) }}" required>
+            <small class="text-secondary">Tulis <code>{no}</code> di tempat angka urut. Contoh hasil: <b id="contoh_nomor"></b></small>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="nomor_awal">Nomor awal</label>
+            <input type="number" min="1" step="1" id="nomor_awal" name="nomor_awal" class="form-control" value="{{ old('nomor_awal', $prefill['nomor_awal']) }}" required>
         </div>
         <div class="col-12">
             <label class="form-label">File Excel</label>
@@ -104,4 +117,31 @@
         </table>
     </div>
 </div>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const tgl = document.getElementById('tgl_perjanjian');
+    const fmt = document.getElementById('format_nomor');
+    const awal = document.getElementById('nomor_awal');
+    const contoh = document.getElementById('contoh_nomor');
+    let manual = false; // sekali format diketik sendiri, tidak diubah otomatis lagi
+
+    const preview = () => {
+        contoh.textContent = fmt.value.replace('{no}', awal.value || '1');
+    };
+
+    // Bulan dan tahun di ujung format (/07/2026) mengikuti tanggal yang dipilih
+    tgl.addEventListener('change', () => {
+        if (!tgl.value || manual) return;
+        const [y, m] = tgl.value.split('-');
+        fmt.value = fmt.value.replace(/\/\d{2}\/\d{4}$/, '/' + m + '/' + y);
+        preview();
+    });
+
+    fmt.addEventListener('input', () => { manual = true; preview(); });
+    awal.addEventListener('input', preview);
+    preview();
+});
+</script>
+@endpush
 @endsection

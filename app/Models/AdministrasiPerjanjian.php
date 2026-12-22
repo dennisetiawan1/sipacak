@@ -17,7 +17,12 @@ class AdministrasiPerjanjian extends Model
 
     protected function casts(): array
     {
-        return ['tanggal_berakhir' => 'date', 'ganti_rugi' => 'integer', 'uploaded_at' => 'datetime'];
+        return [
+            'tanggal_berakhir' => 'date',
+            'tanggal_perjanjian' => 'date',
+            'ganti_rugi' => 'integer',
+            'uploaded_at' => 'datetime',
+        ];
     }
 
     public function kegiatan(): BelongsTo
