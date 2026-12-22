@@ -7,9 +7,19 @@
 <div class="page-heading">
     <div><div class="page-eyebrow">Dashboard kegiatan</div><h2>{{ $kegiatan->nama_kegiatan }}</h2><p>{{ $kegiatan->tanggal_mulai->translatedFormat('d F Y') }} – {{ $kegiatan->tanggal_selesai->translatedFormat('d F Y') }} · <span class="badge {{ $kegiatan->status === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($kegiatan->status) }}</span> · {{ strtoupper($kegiatan->tujuan_akhir) }}</p></div>
     <div class="d-flex flex-wrap gap-2">
+
+        {{-- Tombol Perjanjian Kerja --}}
         @if($hasHonor)
-            <a class="btn btn-primary" href="{{ route('admin.perjanjian.index', $kegiatan) }}"><i class="bi bi-file-earmark-text me-1"></i>Perjanjian Kerja</a>
+            <a class="btn btn-primary" href="{{ route('admin.perjanjian.index', $kegiatan) }}">
+                <i class="bi bi-file-earmark-text me-1"></i>Perjanjian Kerja
+            </a>
         @endif
+
+        {{-- Tombol Kelola SK --}}
+        <a class="btn btn-outline-success" href="{{ route('admin.kegiatan.sk.index', $kegiatan) }}">
+            <i class="bi bi-file-earmark-text me-1"></i>Kelola SK
+        </a>
+
         <a class="btn btn-outline-primary" href="{{ route('admin.kegiatan.edit', $kegiatan) }}"><i class="bi bi-pencil me-1"></i>Edit Kegiatan</a>
         <form method="POST" action="{{ route('admin.kegiatan.destroy', $kegiatan) }}" onsubmit="return confirm('Hapus kegiatan &quot;{{ e($kegiatan->nama_kegiatan) }}&quot;?\n\nSeluruh penugasan dan data administrasi kegiatan ini ikut terhapus. Tindakan ini tidak dapat dibatalkan.')">
             @csrf @method('DELETE')
