@@ -409,6 +409,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/kegiatan/{kegiatan}/bast/{bast}/download', [BastController::class, 'download'])
                 ->name('bast.download');
 
+
             //Daftar pdf honor 
             Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'index'])
                 ->name('daftar-honor.index'); 

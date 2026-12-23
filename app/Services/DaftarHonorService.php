@@ -644,49 +644,6 @@ class DaftarHonorService
                         ],
                     ],
                 ],
-
-                '[2902] Penyediaan dan Pengembangan Statistik Distribusi' => [
-
-                    '[BMA] Data dan Informasi Publik' => [
-
-                        '[004] PUBLIKASI/LAPORAN STATISTIK DISTRIBUSI' => [
-
-                            '[005] Dukungan Penyelenggaraan Tugas dan Fungsi Unit' => [
-                                '[521213] Belanja Honor Output Kegiatan',
-                                '[524113] Belanja Perjalanan Dinas Dalam Kota'
-                            ],
-
-                            '[051] PERSIAPAN' => [
-                                '[521213] Belanja Honor Output Kegiatan',
-                                '[521213] Belanja Perjalanan Dinas Dalam Kota'
-                            ],
-
-                            '[052] PENGUMPULAN DATA' => [
-                                '[521213] Belanja Honor Output Kegiatan',
-                                '[521213] Belanja Perjalanan Dinas Dalam Kota'
-                            ],
-
-                            '[053] PENGOLAHAN DAN ANALISIS' => [
-                                '[521213] Belanja Honor Output Kegiatan',
-                                '[521213] Belanja Perjalanan Dinas Dalam Kota'
-                            ],
-                        ],
-
-                        '[006] PUBLIKASI/LAPORAN SENSUS EKONOMI' => [
-
-                            '[538] Pendataan Survei Ekonomi Terintegrasi' => [
-                                '[521213] Belanja Honor Output Kegiatan',
-                                '[524113] Belanja Perjalanan Dinas Dalam Kota'
-                            ],
-
-                            '[539] Pengolahan Survei Ekonomi Terintegrasi' => [
-                                '[521213] Belanja Honor Output Kegiatan',
-                                '[521213] Belanja Perjalanan Dinas Dalam Kota'
-                            ],
-                        ],
-                    ],
-                ],
-
                 '[2904] Penyediaan dan Pengembangan Statistik Industri' => [
 
                     '[BMA] Data dan Informasi Publik' => [

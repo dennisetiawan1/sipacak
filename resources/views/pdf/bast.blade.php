@@ -37,7 +37,7 @@
     <div class="judul">
         BERITA ACARA SERAH TERIMA<br>
         HASIL PEKERJAAN {{ $c['jenis_pekerjaan'] }}<br>
-        {{ $c['pekerjaan'] }}<br>
+        {{ $c['nama_kegiatan'] }}<br>
         BADAN PUSAT STATISTIK KABUPATEN OGAN ILIR
     </div>
 
