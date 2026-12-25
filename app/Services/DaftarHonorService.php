@@ -133,7 +133,8 @@ class DaftarHonorService
 
         return [
             // IDENTITAS DAFTAR
-            'judul' => $daftar->nama_daftar ?: $sub->nama_sub_kegiatan,
+            'judul' => $daftar->nama_daftar
+                ?: 'Honor Petugas ' . $sub->nama_sub_kegiatan,
             'satker' => config('anggaran.satker'),
             'tahun' => $tahun,
 
