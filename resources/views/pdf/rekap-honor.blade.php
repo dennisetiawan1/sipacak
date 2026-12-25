@@ -282,9 +282,9 @@
             <th style="width:5%">No</th>
             <th style="width:25%">Uraian</th>
             <th style="width:10%">Jumlah Bulan</th>
-            <th style="width:15%">Jumlah Bruto</th>
-            <th style="width:12%">PPh 21</th>
-            <th style="width:15%">Jumlah Bersih</th>
+            <th style="width:15%">Jumlah Bruto (Rp)</th>
+            <th style="width:12%">PPh 21 (Rp)</th>
+            <th style="width:15%">Jumlah Bersih (Rp)</th>
             <th style="width:18%">Keterangan</th>
         </tr>
 
@@ -361,7 +361,7 @@
     <tr>
         <td>
             <div class="jabatan">
-                Lunas Pada, {{ $c['tanggal_dokumen'] }}
+                Lunas Pada, &nbsp; &nbsp; {{ implode(' ', array_slice(explode(' ', $c['tanggal_dokumen']), 1)) }}
                 <br>
                 Bendahara Pengeluaran
                 <div class="satker">{{ $c['satker'] }}</div>
@@ -486,11 +486,11 @@
             <th style="width:20%">Nama</th>
             <th style="width:7%">Gol</th>
             <th style="width:10%">Jumlah Segmen</th>
-            <th style="width:12%">Upah Persegmen</th>
-            <th style="width:11%">Jumlah Bruto</th>
+            <th style="width:12%">Upah Persegmen (Rp)</th>
+            <th style="width:11%">Jumlah Bruto (Rp)</th>
             <th style="width:9%">PPh 21</th>
             <th style="width:14%">Jumlah Bulan Kegiatan</th>
-            <th style="width:13%">Jumlah Diterima</th>
+            <th style="width:13%">Jumlah Diterima (Rp)</th>
             <th style="width:20%">No Rekening</th>
         </tr>
 
@@ -587,7 +587,7 @@
     <tr>
         <td>
             <div class="jabatan-halaman2">
-                Lunas Pada, {{ $c['tanggal_dokumen'] }}
+               Lunas Pada, &nbsp; &nbsp; {{ implode(' ', array_slice(explode(' ', $c['tanggal_dokumen']), 1)) }}
                 <br>
                 Bendahara Pengeluaran
                 <br>
