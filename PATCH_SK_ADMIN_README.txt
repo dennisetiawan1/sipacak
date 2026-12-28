@@ -1,23 +1,43 @@
-PENAMBAHAN KELOLA SK PADA ADMIN SIPACAK
+PERBAIKAN FITUR GENERATE SK SIPACAK — 28 DESEMBER 2026
 
-1. Super Admin tetap membuat materi/master SK pada menu Periode Tahunan > SK.
-   Bagian Menimbang, Dasar Hukum, dan Diktum menjadi materi acuan.
-2. Admin membuka Dashboard Kegiatan > Kelola SK.
-3. Admin memilih materi SK dari periode tahunan yang sesuai dengan tahun mulai kegiatan.
-4. SIPACAK menyalin materi SK ke ruang lingkup kegiatan (salinan terpisah; materi master Super Admin tidak tertimpa).
-5. Admin melengkapi nomor/tahun SK, tahun anggaran, nama kegiatan, rumusan Menetapkan,
-   tim pelaksana, data DIPA, pembiayaan/honor, tanggal/tempat penetapan, nama Kepala BPS,
-   dan lampiran petugas.
-6. Daftar petugas awal diambil otomatis dari penugasan pada kegiatan tersebut. Admin dapat
-   mengubah isi lampiran atau menambah/menghapus baris tanpa mengubah data penugasan asli.
-7. Preview/Unduh PDF menggunakan template PDF SK yang sama dengan Super Admin.
+Perubahan utama:
+1. SK Admin sekarang dibuat per SUBKEGIATAN. Halaman Kelola SK menampilkan setiap subkegiatan secara terpisah.
+2. Satu subkegiatan hanya memiliki satu SK (unique sub_kegiatan_id). Relasi penugasan diambil dari penugasan.sub_kegiatan_id; petugas dari subkegiatan lain tidak ikut tercampur.
+3. Pembuatan SK ditolak jika subkegiatan belum memiliki petugas yang valid.
+4. Dasar hukum disalin dari materi Super Admin ke snapshot SK saat draft dibuat. Perubahan template Super Admin tidak mengubah snapshot SK yang sudah ada.
+5. Data petugas lampiran disalin dari penugasan subkegiatan pada saat draft dibuat dan disegarkan kembali dari penugasan terbaru setiap kali Admin menyimpan pembaruan SK.
+6. DIPA disimpan per tahun anggaran pada tabel sk_dipa_settings dan otomatis ditawarkan kembali saat SK lain pada tahun yang sama dibuat.
+7. Status SK berubah menjadi diterbitkan setelah Admin menyimpan kelengkapan SK. PDF menggunakan FPDI + TCPDF, bukan DomPDF.
+8. Super Admin tetap hanya mengelola butir dasar hukum. Urutan butir dapat diubah dengan tombol naik/turun.
+
+File penting:
+- app/Http/Controllers/Admin/SkPelaksanaanController.php
+- app/Http/Controllers/SuperAdmin/SkPelaksanaanController.php
+- app/Services/SkPelaksanaanPdf.php
+- resources/views/admin/sk/
+- resources/views/super-admin/sk/
+- routes/web.php
+- app/Models/SkPelaksanaan.php
+- app/Models/SubKegiatan.php
 
 MIGRASI BARU:
-- 2026_12_22_000001_add_admin_activity_scope_to_sk_pelaksanaan.php
+- 2026_12_28_000001_scope_sk_to_sub_kegiatan.php
+  Menambahkan sub_kegiatan_id, status, index, dan unique constraint satu SK per subkegiatan.
+- 2026_12_28_000002_create_sk_dipa_settings_table.php
+  Menyimpan nomor dan tanggal pengesahan DIPA per tahun anggaran.
 
-Jalankan di root project:
-php artisan migrate
-php artisan optimize:clear
+LANGKAH SETELAH UPDATE:
+1. Backup database dan file aplikasi terlebih dahulu.
+2. Pastikan PHP hosting memiliki ekstensi yang dibutuhkan Laravel dan TCPDF (minimal mbstring, dom, gd sesuai kebutuhan).
+3. Upload/replace file proyek.
+4. Jalankan:
+   composer install --no-dev --optimize-autoloader
+   php artisan migrate --force
+   php artisan optimize:clear
+5. Super Admin: buka Periode Tahunan > Materi Dasar Hukum SK, susun butir sesuai urutan.
+6. Admin: buka kegiatan > Kelola SK, pilih subkegiatan, buat SK, lengkapi nomor SK, DIPA, tanggal, dan penandatangan; periksa petugas lalu simpan dan preview PDF.
 
-Catatan: uji artisan view:cache pada lingkungan build terhenti karena ekstensi PHP mbstring
-(tidak tersedia fungsi mb_split). File PHP yang disentuh telah lolos php -l.
+PENGUJIAN:
+- File PHP yang disentuh lolos php -l.
+- Artisan route:list dan view:cache tidak dapat dijalankan di lingkungan build karena ekstensi PHP mbstring (mb_split) tidak tersedia.
+- Pengujian database, skenario multi-subkegiatan, dan render PDF end-to-end tetap perlu dilakukan pada lingkungan Laravel dengan ekstensi PHP lengkap dan database uji.

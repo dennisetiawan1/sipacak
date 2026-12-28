@@ -38,7 +38,6 @@ class BastController extends Controller
             ?? AdministrasiPerjanjian::where('kegiatan_id', $kegiatan->id)
                 ->whereNull('sub_kegiatan_id')
                 ->first();
-
         $kwitansi = $admin ? null : AdministrasiKwitansi::where(
             'kegiatan_id',
             $kegiatan->id
@@ -106,8 +105,11 @@ class BastController extends Controller
          * Pastikan format memiliki tiga placeholder.
          */
         $format = trim($validated['format_nomor']);
+        $placeholders = str_contains($format, '{no}')
+            ? ['{no}']
+            : ['{urut}', '{bulan}', '{tahun}'];
 
-        foreach (['{urut}', '{bulan}', '{tahun}'] as $placeholder) {
+        foreach ($placeholders as $placeholder) {
             if (!str_contains($format, $placeholder)) {
                 return back()
                     ->withErrors([
@@ -129,13 +131,16 @@ class BastController extends Controller
          */
         $assignments = BastService::honorAssignments($kegiatan->id)
             ->where('sub_kegiatan_id', $subId)
-            ->filter(fn ($assignment) =>
-                $assignment->petugas &&
-                (int) $assignment->volume >= 1
+            ->filter(fn ($assignment) => $assignment->petugas)
+            ->values();
+        $assignmentsByPetugas = $assignments
+            ->groupBy('petugas_id')
+            ->sortBy(fn ($petugasAssignments) =>
+                mb_strtolower($petugasAssignments->first()->petugas->nama_lengkap)
             )
             ->values();
 
-        if ($assignments->isEmpty()) {
+        if ($assignmentsByPetugas->isEmpty()) {
             return back()
                 ->withErrors([
                     'generate' => 'Belum ada petugas dengan volume penugasan pada sub kegiatan ini.',
@@ -150,20 +155,40 @@ class BastController extends Controller
         $records = [];
         $errors = [];
 
-        foreach ($assignments as $assignment) {
+        foreach ($assignmentsByPetugas as $petugasAssignments) {
+            $assignment = $petugasAssignments->sortBy('id')->first();
             $petugas = $assignment->petugas;
             $nama = $petugas->nama_lengkap ?? 'Petugas tanpa nama';
 
             $nik = $this->nik($petugas->nik ?? null);
             $alamat = trim((string) ($petugas->alamat ?? ''));
+            $pekerjaan = trim((string) ($petugas->pekerjaan ?? ''));
+            $dataPetugasTidakLengkap = false;
 
             if (!$nik) {
                 $errors[] = "{$nama}: NIK pada data petugas harus 16 digit.";
-                continue;
+                $dataPetugasTidakLengkap = true;
             }
 
             if ($alamat === '') {
                 $errors[] = "{$nama}: Alamat petugas belum diisi.";
+                $dataPetugasTidakLengkap = true;
+            }
+
+            if ($pekerjaan === '') {
+                $errors[] = "{$nama}: Pekerjaan petugas belum diisi.";
+                $dataPetugasTidakLengkap = true;
+            }
+
+            foreach ($petugasAssignments as $petugasAssignment) {
+                if ((int) $petugasAssignment->volume < 1) {
+                    $errors[] = "{$nama}: Volume penugasan belum valid.";
+                    $dataPetugasTidakLengkap = true;
+                    break;
+                }
+            }
+
+            if ($dataPetugasTidakLengkap) {
                 continue;
             }
 
@@ -219,7 +244,7 @@ class BastController extends Controller
              * Dokumen berdasarkan volume penugasan.
              */
             $dokumen = BastService::dokumenFrom(
-                collect([$assignment]),
+                $petugasAssignments,
                 $kegiatan->nama_kegiatan
             );
 
@@ -232,8 +257,9 @@ class BastController extends Controller
              * Bentuk nomor BAST berdasarkan format dari admin.
              */
             $nomorBast = str_replace(
-                ['{urut}', '{bulan}', '{tahun}'],
+                ['{urut}', '{no}', '{bulan}', '{tahun}'],
                 [
+                    $nomorUrut,
                     $nomorUrut,
                     $tanggalBast->format('m'),
                     $tanggalBast->format('Y'),
@@ -417,12 +443,7 @@ class BastController extends Controller
             404
         );
 
-        if (
-            !$bast->file_pdf ||
-            !Storage::disk('local')->exists($bast->file_pdf)
-        ) {
-            $service->generate($bast);
-        }
+        $service->generate($bast);
 
         return Storage::disk('local')->download(
             $bast->file_pdf,
@@ -450,7 +471,6 @@ class BastController extends Controller
         }
 
         $subKegiatan = $kegiatan->subKegiatan()->findOrFail($subId);
-
         abort_unless(
             $subKegiatan->jenis_pengaturan === 'honor',
             404,

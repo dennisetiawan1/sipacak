@@ -48,7 +48,7 @@
     <h5 class="mb-3">Buat BAST dan PDF</h5>
 
     <p class="text-secondary">
-        Sistem mengambil nama, NIK, dan alamat petugas dari database.
+        Sistem mengambil nama, NIK, alamat, dan pekerjaan petugas dari database.
         Nomor dan tanggal Perjanjian Kerja juga diambil secara otomatis.
         Pastikan data petugas dan penugasan sudah lengkap.
     </p>
@@ -115,7 +115,6 @@
                        value="{{ old('unit_kerja', $prefill['unit_kerja'] ?? 'BPS Kabupaten Ogan Ilir') }}"
                        required>
             </div>
-
             <div class="col-12 mb-3">
                 <label for="alamat_unit_kerja" class="form-label">
                     Alamat Unit Kerja
@@ -180,7 +179,8 @@
 
                 <small class="text-muted">
                     Gunakan {urut}, {bulan}, dan {tahun} sebagai penanda
-                    nomor urut, bulan, dan tahun.
+                    nomor urut, bulan, dan tahun. Format lama dengan {no}
+                    tetap didukung.
                 </small>
             </div>
 
@@ -199,7 +199,6 @@
             </div>
 
         </div>
-
         <button class="btn btn-success" type="submit">
             <i class="bi bi-file-earmark-pdf me-1"></i>
             Buat BAST dan PDF
@@ -303,6 +302,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         preview.value = formatNomor.value
+            .replaceAll('{no}', nomorUrut.value || '1')
             .replaceAll('{urut}', nomorUrut.value || '1')
             .replaceAll('{bulan}', bulan)
             .replaceAll('{tahun}', tahun);

@@ -38,8 +38,13 @@ body{font-family:"Times New Roman",serif;font-size:11pt;line-height:1.22;color:#
 
 <div class="attachment">
 <div class="attachment-head"><strong>LAMPIRAN</strong><br>KEPUTUSAN KEPALA BADAN PUSAT STATISTIK<br>KABUPATEN OGAN ILIR<br>NOMOR {{ $sk->nomor_sk }} TAHUN {{ $sk->tahun_sk }}<br>TENTANG<br>{{ strtoupper($sk->nama_kegiatan) }}<br>BADAN PUSAT STATISTIK KABUPATEN OGAN ILIR<br>TAHUN ANGGARAN {{ $sk->tahun_anggaran }}</div>
+@php
+    $lampiranPetugas = $sk->petugasLampiran;
+    $periodeUnik = $lampiranPetugas->map(fn ($person) => trim((string) $person->periode_kegiatan))->unique()->values();
+    $gabungPeriode = $periodeUnik->count() === 1 && $lampiranPetugas->count() > 1;
+@endphp
 <table class="attachment-table"><thead><tr><th style="width:7%">NO</th><th style="width:30%">NAMA/JABATAN</th><th style="width:22%">NIP/GOLONGAN</th><th style="width:21%">DITETAPKAN SEBAGAI</th><th style="width:20%">PERIODE KEGIATAN</th></tr><tr><th>(1)</th><th>(2)</th><th>(3)</th><th>(4)</th><th>(5)</th></tr></thead><tbody>
-@foreach($sk->petugasLampiran as $i=>$person)<tr><td class="center">{{ $i+1 }}.</td><td>{{ $person->nama }}@if($person->jabatan)<br><span class="small">{{ $person->jabatan }}</span>@endif</td><td>{{ $person->nip_golongan ?: 'Mitra' }}</td><td>{{ $person->ditetapkan_sebagai }}</td><td>{{ $person->periode_kegiatan }}</td></tr>@endforeach
+@foreach($lampiranPetugas as $i=>$person)<tr><td class="center">{{ $i+1 }}.</td><td>{{ $person->nama }}</td><td>{{ $person->nip_golongan ?: 'Mitra' }}</td><td>{{ $person->ditetapkan_sebagai }}</td>@if($gabungPeriode) @if($i === 0)<td rowspan="{{ $lampiranPetugas->count() }}" style="vertical-align:middle">{{ $periodeUnik->first() }}</td>@endif @else<td>{{ $person->periode_kegiatan }}</td>@endif</tr>@endforeach
 </tbody></table>
 <div class="attachment-sign">KEPALA BADAN PUSAT STATISTIK<br>KABUPATEN OGAN ILIR,<div class="space"></div><strong>{{ $sk->nama_kepala_bps }}</strong></div>
 </div>

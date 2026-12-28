@@ -412,6 +412,32 @@ Route::middleware('auth')->group(function () {
             Route::get('/kegiatan/{kegiatan}/bast/{bast}/download', [BastController::class, 'download'])
                 ->name('bast.download');
 
+            // Daftar PDF honor
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'index'])
+                ->name('daftar-honor.index');
+
+            Route::put('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'update'])
+                ->name('daftar-honor.update');
+
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor/pdf', [DaftarHonorController::class, 'pdf'])
+                ->name('daftar-honor.pdf');
+
+
+            // Perjanjian Kerja
+            Route::get('/kegiatan/{kegiatan}/perjanjian', [PerjanjianKerjaController::class, 'index'])
+                ->name('perjanjian.index');
+
+            Route::post('/kegiatan/{kegiatan}/perjanjian/generate', [PerjanjianKerjaController::class, 'generate'])
+                ->name('perjanjian.generate');
+
+            Route::get('/kegiatan/{kegiatan}/perjanjian/download-semua', [PerjanjianKerjaController::class, 'downloadSemua'])
+                ->name('perjanjian.download-semua');
+
+            Route::get('/kegiatan/{kegiatan}/perjanjian/{perjanjian}/download', [PerjanjianKerjaController::class, 'download'])
+                ->name('perjanjian.download');
+
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor/rekap-pdf',[DaftarHonorController::class, 'pdfRekap'])
+                ->name('daftar-honor.pdf-rekap');
 
             //Daftar pdf honor 
             Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'index'])
@@ -442,10 +468,10 @@ Route::middleware('auth')->group(function () {
 
             // SK Pelaksanaan: materi berasal dari Super Admin, data kegiatan dilengkapi Admin
             Route::get('/kegiatan/{kegiatan}/sk', [AdminSkPelaksanaanController::class, 'index'])->name('kegiatan.sk.index');
-            Route::post('/kegiatan/{kegiatan}/sk/{template}/gunakan', [AdminSkPelaksanaanController::class, 'useTemplate'])->name('kegiatan.sk.use-template');
-            Route::get('/kegiatan/{kegiatan}/sk/{sk}/edit', [AdminSkPelaksanaanController::class, 'edit'])->name('kegiatan.sk.edit');
-            Route::put('/kegiatan/{kegiatan}/sk/{sk}', [AdminSkPelaksanaanController::class, 'update'])->name('kegiatan.sk.update');
-            Route::get('/kegiatan/{kegiatan}/sk/{sk}/pdf', [AdminSkPelaksanaanController::class, 'pdf'])->name('kegiatan.sk.pdf');
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/sk/create', [AdminSkPelaksanaanController::class, 'create'])->name('kegiatan.sub-kegiatan.sk.create');
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/sk/{sk}/edit', [AdminSkPelaksanaanController::class, 'edit'])->name('kegiatan.sub-kegiatan.sk.edit');
+            Route::put('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/sk/{sk}', [AdminSkPelaksanaanController::class, 'update'])->name('kegiatan.sub-kegiatan.sk.update');
+            Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/sk/{sk}/pdf', [AdminSkPelaksanaanController::class, 'pdf'])->name('kegiatan.sub-kegiatan.sk.pdf');
 
             // Kelola Daftar Honor (khusus sub kegiatan berjenis honor)
             Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'index'])

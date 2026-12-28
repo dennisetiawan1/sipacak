@@ -356,7 +356,7 @@
                         class="form-control"
                         maxlength="255"
                         value="{{ old('nama_daftar', $daftar->nama_daftar ?: 'Honor Petugas ' . $subKegiatan->nama_sub_kegiatan) }}"
-                        placeholder="Nama Daftar"
+                        placeholder="Contoh: Honor Petugas Pendataan Tahun 2026"
                         required>
                 </div>
 
