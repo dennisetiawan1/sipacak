@@ -348,17 +348,17 @@
 
                 <div class="row g-3">
 
-                    <div class="col-md-6">
-                        <label class="dh-label" for="nama_daftar">Nama Daftar</label>
-                        <input type="text"
-                               id="nama_daftar"
-                               name="nama_daftar"
-                               class="form-control"
-                               maxlength="255"
-                               value="{{ old('nama_daftar', $daftar->nama_daftar) }}"
-                               placeholder="Contoh: Honor Petugas Pendataan Tahun 2026"
-                               required>
-                    </div>
+                <div class="col-md-6">
+                    <label class="dh-label" for="nama_daftar">Nama Daftar</label>
+                    <input type="text"
+                        id="nama_daftar"
+                        name="nama_daftar"
+                        class="form-control"
+                        maxlength="255"
+                        value="{{ old('nama_daftar', $daftar->nama_daftar ?: 'Honor Petugas ' . $subKegiatan->nama_sub_kegiatan) }}"
+                        placeholder="Nama Daftar"
+                        required>
+                </div>
 
                     <div class="col-md-6">
                         <label class="dh-label">Satuan Kerja (Satker)</label>

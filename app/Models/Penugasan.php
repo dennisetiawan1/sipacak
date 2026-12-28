@@ -62,4 +62,13 @@ public function isHonor(): bool
 {
     return $this->hasHonor();
 }
+
+public function perjanjianKerja(): HasMany
+{
+    return $this->hasMany(
+        PerjanjianKerja::class,
+        'petugas_id',
+        'petugas_id'
+    );
+}
 }
