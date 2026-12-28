@@ -111,7 +111,10 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
-    Route::get('/petugas/profil', [OnboardingController::class, 'editProfile'])
+    Route::get('/petugas/profil', [OnboardingController::class, 'showProfile'])
+        ->middleware('role:petugas')
+        ->name('petugas.profile.show');
+    Route::get('/petugas/profil/edit', [OnboardingController::class, 'editProfile'])
         ->middleware('role:petugas')
         ->name('petugas.profile.edit');
     Route::put('/petugas/profil', [OnboardingController::class, 'updateProfile'])
@@ -487,6 +490,11 @@ Route::middleware('auth')->group(function () {
             Route::get('/kegiatan/{kegiatan}/sub-kegiatan', [PetugasSubKegiatanController::class, 'index'])
                 ->name('sub-kegiatan.index');
 
+            Route::get('/penugasan/{penugasan}/perjanjian/download', [PetugasSubKegiatanController::class, 'downloadPerjanjian'])
+                ->name('perjanjian.download');
+
+            Route::get('/penugasan/{penugasan}/bast/download', [PetugasSubKegiatanController::class, 'downloadBast'])
+                ->name('bast.download');
 
             // Progress
             Route::get('/penugasan/{penugasan}/progress', [ProgressController::class, 'index'])

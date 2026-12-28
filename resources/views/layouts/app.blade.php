@@ -15,7 +15,7 @@
     <link href="{{ asset('assets/css/app.css') }}?v=20261111-admin-lpd-spacing-auto-v2" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-design.css') }}?v=20261126-design-v16" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-petugas-mobile.css') }}?v=20261125-petugas-mobile-v3" rel="stylesheet">
-    <link href="{{ asset('assets/css/sipacak-profile-menu.css') }}?v=20261118-profile-menu-v2" rel="stylesheet">
+    <link href="{{ asset('assets/css/sipacak-profile-menu.css') }}?v=20261228-profile-menu-v3" rel="stylesheet">
     <link href="{{ asset('assets/css/sipacak-orange-theme.css') }}?v=20261127-v2" rel="stylesheet">
 @endunless
     @stack('styles')
@@ -82,7 +82,7 @@
                     <strong>{{ auth()->user()->username ?: auth()->user()->email }}</strong>
                 </div>
                 @if(auth()->user()->role === 'petugas' && !auth()->user()->onboarding_required)
-                    <a class="dropdown-item" href="{{ route('petugas.profile.edit') }}"><i class="bi bi-person-gear me-2"></i>Edit Profil</a>
+                    <a class="dropdown-item" href="{{ route('petugas.profile.show') }}"><i class="bi bi-person-vcard me-2"></i>Profil Saya</a>
                 @endif
                 <form method="POST" action="{{ route('logout') }}" class="m-0">@csrf
                     <button type="submit" class="profile-logout"><i class="bi bi-box-arrow-right"></i><span>Keluar Sistem</span></button>

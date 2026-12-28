@@ -127,6 +127,26 @@
                                     </a>
                                 </div>
                             @endif
+
+                            @if($assignment->dokumen_perjanjian || $assignment->dokumen_bast)
+                                <div class="petugas-sub-documents">
+                                    <span class="petugas-sub-card__label">Dokumen administrasi</span>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @if($assignment->dokumen_perjanjian)
+                                            <a class="btn btn-outline-primary petugas-sub-card__action"
+                                               href="{{ route('petugas.perjanjian.download', $assignment) }}">
+                                                <i class="bi bi-file-earmark-text me-1"></i>Unduh Perjanjian Kerja
+                                            </a>
+                                        @endif
+                                        @if($assignment->dokumen_bast)
+                                            <a class="btn btn-outline-success petugas-sub-card__action"
+                                               href="{{ route('petugas.bast.download', $assignment) }}">
+                                                <i class="bi bi-file-earmark-check me-1"></i>Unduh BAST
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
                     </div>
                 </article>
             </div>
@@ -148,6 +168,7 @@
 .petugas-sub-page .petugas-sub-card__availability.is-writable{color:#25865a}
 .petugas-sub-page .petugas-sub-card__availability.is-readonly{color:#78838e}
 .petugas-sub-page .petugas-sub-card__action{flex:0 0 auto;padding:.6rem 1rem;border-radius:9px;font-weight:650}
+.petugas-sub-page .petugas-sub-documents{display:grid;gap:.65rem;margin-top:1rem;padding-top:1rem;border-top:1px solid #edf0f2}
 .petugas-sub-page .petugas-sls-list{border-top:1px solid #edf0f2;padding-top:1rem;display:grid;gap:.75rem}
 .petugas-sub-page .petugas-sls-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;border:1px solid #e8edf1;border-radius:12px;background:#fbfcfd}
 .petugas-sub-page .petugas-sls-info{display:flex;flex-direction:column;gap:.2rem;min-width:0}

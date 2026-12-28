@@ -11,6 +11,8 @@
 .profile-dropdown-head{padding:.55rem 1rem .65rem;border-bottom:1px solid var(--line-2)}
 .profile-dropdown-head small{display:block;font-size:.66rem;color:var(--ink-3);margin-bottom:1px}
 .profile-dropdown-head strong{display:block;font-size:.8rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:15rem}
+.app-navbar .profile-dropdown .dropdown-item{color:var(--ink)!important;text-decoration:none}
+.app-navbar .profile-dropdown .dropdown-item:hover,.app-navbar .profile-dropdown .dropdown-item:focus-visible{color:var(--ink)!important;background:#f6f1eb}
 .profile-logout{display:flex;align-items:center;gap:.7rem;width:100%;padding:.65rem 1rem;border:0;background:transparent;color:#c0392b;font-size:.88rem;font-weight:650;text-align:left}
 .profile-logout:hover,.profile-logout:focus-visible{background:#fdeceb;color:#a52f23;outline:0}
 @media (max-width:991.98px){
