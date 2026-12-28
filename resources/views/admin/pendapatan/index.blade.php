@@ -73,7 +73,7 @@
                     $persen = min(100, round($row['total'] / $batasPendapatan * 100));
                     $penuh  = $row['total'] >= $batasPendapatan;
                 @endphp
-                <tbody class="income-row" data-search="{{ strtolower($row['nama']) }}">
+                <tbody class="income-row" data-search="{{ strtolower($row['nama'] . ' ' . ($row['email'] ?? '')) }}">
                     <tr class="income-main {{ $penuh ? 'table-danger' : '' }}"
                         data-bs-toggle="collapse" data-bs-target="#detail-{{ $i }}"
                         role="button" tabindex="0" aria-expanded="false" aria-controls="detail-{{ $i }}"
@@ -81,6 +81,7 @@
                         <td class="fw-semibold">
                             <i class="bi bi-chevron-right income-chevron me-1"></i>{{ $row['nama'] }}
                             <span class="badge text-bg-light border ms-1">{{ count($row['detail']) }} rincian</span>
+                            @if($row['email'])<div class="small text-secondary fw-normal" style="margin-left:1.4rem">{{ $row['email'] }}</div>@endif
                         </td>
                         <td class="text-end text-nowrap">Rp {{ number_format($row['honor'], 0, ',', '.') }}</td>
                         <td class="text-end text-nowrap">Rp {{ number_format($row['translok'], 0, ',', '.') }}</td>

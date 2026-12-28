@@ -77,7 +77,7 @@
 
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="select-visible">
-                    Pilih yang tampil
+                    Pilih semua hasil
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="clear-selection">
                     Hapus pilihan
@@ -177,6 +177,17 @@
                 </tbody>
             </table>
         </div>
+        <div class="staff-pager" id="staff-pager">
+            <div class="small text-secondary" id="pager-info"></div>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <select id="per-page" class="form-select form-select-sm w-auto" aria-label="Petugas per halaman">
+                    <option value="25" selected>25 / halaman</option>
+                    <option value="50">50 / halaman</option>
+                    <option value="100">100 / halaman</option>
+                </select>
+                <ul class="pagination pagination-sm mb-0" id="pager-pages"></ul>
+            </div>
+        </div>
 
         <div class="assignment-footer">
             <div class="small text-secondary">
@@ -214,6 +225,8 @@
 .staff-search-wrap{position:relative;flex:1;min-width:220px;max-width:440px}
 .staff-search-wrap i{position:absolute;left:13px;top:11px;color:#93877b}
 .staff-search-wrap input{width:100%;height:40px;border:1px solid #e6ddd3;border-radius:10px;padding:8px 12px 8px 38px}
+.staff-pager{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:767.98px){.staff-pager{flex-direction:column;align-items:flex-start}}
 .assignment-table-wrap{border:1px solid #eee7df;border-radius:12px}
 .assignment-table{margin:0;min-width:1000px}
 .assignment-table thead th{background:#fff8f1;color:#66513e;font-size:.76rem;text-transform:uppercase;letter-spacing:.035em;white-space:nowrap;padding:13px 11px}
@@ -358,7 +371,63 @@
     const isHonor = @json($isHonor);
     const total = document.getElementById('selected-total');
     const form = document.getElementById('assignment-form');
+    let perPage = 25;
+    let page = 1;
+    const pagerPages = document.getElementById('pager-pages');
+    const pagerInfo = document.getElementById('pager-info');
+    const perPageSel = document.getElementById('per-page');
 
+    const matching = () => rows.filter(r => r.dataset.match !== '0');
+
+    const renderPage = () => {
+        const list = matching();
+        const pages = Math.max(1, Math.ceil(list.length / perPage));
+        page = Math.min(Math.max(page, 1), pages);
+        const start = (page - 1) * perPage;
+
+        rows.forEach(r => { r.hidden = true; });
+        list.slice(start, start + perPage).forEach(r => { r.hidden = false; });
+
+        pagerInfo.textContent = list.length
+            ? `Menampilkan ${start + 1}–${Math.min(start + perPage, list.length)} dari ${list.length} petugas`
+            : 'Tidak ada petugas yang cocok';
+
+        pagerPages.innerHTML = '';
+        const addBtn = (label, target, disabled = false, active = false) => {
+            const li = document.createElement('li');
+            li.className = 'page-item' + (disabled ? ' disabled' : '') + (active ? ' active' : '');
+            const a = document.createElement('a');
+            a.className = 'page-link';
+            a.href = '#';
+            a.textContent = label;
+            a.addEventListener('click', e => {
+                e.preventDefault();
+                if (disabled || target === null) return;
+                page = target;
+                renderPage();
+            });
+            li.append(a);
+            pagerPages.append(li);
+        };
+
+        if (pages > 1) {
+            addBtn('‹', page - 1, page === 1);
+            const nums = [...new Set([1, pages, page - 1, page, page + 1])]
+                .filter(n => n >= 1 && n <= pages)
+                .sort((a, b) => a - b);
+            nums.forEach((n, i) => {
+                if (i > 0 && n - nums[i - 1] > 1) addBtn('…', null, true);
+                addBtn(String(n), n, false, n === page);
+            });
+            addBtn('›', page + 1, page === pages);
+        }
+    };
+
+    perPageSel.addEventListener('change', () => {
+        perPage = Number(perPageSel.value);
+        page = 1;
+        renderPage();
+    });
     const updateTotal = () => {
         total.textContent = rows.filter(row =>
             row.querySelector('.staff-enable').checked
@@ -520,27 +589,26 @@
         }
     });
 
-    // Pencarian petugas.
+    // Pencarian petugas (hasilnya lalu dibagi per halaman).
     document.getElementById('staff-filter').addEventListener('input', e => {
         const q = e.target.value.trim().toLocaleLowerCase();
-
         rows.forEach(row => {
-            row.hidden = !row.dataset.search.includes(q);
+            row.dataset.match = row.dataset.search.includes(q) ? '1' : '0';
         });
+        page = 1;
+        renderPage();
     });
 
-    // Pilih semua petugas yang sedang tampil.
+    // Pilih semua petugas yang cocok dengan pencarian (lintas halaman).
     document.getElementById('select-visible').addEventListener('click', () => {
-        rows.filter(row => !row.hidden).forEach(row => {
+        matching().forEach(row => {
             const enable = row.querySelector('.staff-enable');
             enable.checked = true;
 
             row.querySelector('.role-field').disabled = false;
 
             const volumeEl = row.querySelector('.volume-field');
-            if (volumeEl) {
-                volumeEl.disabled = false;
-            }
+            if (volumeEl) volumeEl.disabled = false;
 
             row.querySelector('.district-field').disabled = false;
 
@@ -548,10 +616,7 @@
             village.disabled = !row.querySelector('.district-field').value;
 
             row.querySelector('.petugas-id').disabled = false;
-
-            row.querySelectorAll('.sls-choice').forEach(input => {
-                input.disabled = false;
-            });
+            row.querySelectorAll('.sls-choice').forEach(input => { input.disabled = false; });
 
             row.classList.add('is-enabled');
         });
@@ -595,13 +660,12 @@
     });
 
     // Validasi sebelum data dikirim ke controller.
-    form.addEventListener('submit', e => {
-        const selected = rows.filter(row =>
-            row.querySelector('.staff-enable').checked
-        );
+        form.addEventListener('submit', e => {
+        const selected = rows.filter(row => row.querySelector('.staff-enable').checked);
 
         let invalid = false;
         let invalidVolume = false;
+        let firstBad = null;
 
         selected.forEach(row => {
             const role = row.querySelector('.role-field');
@@ -609,45 +673,52 @@
             const village = row.querySelector('.village-field');
             const volume = row.querySelector('.volume-field');
             const sls = row.querySelectorAll('.sls-choice:checked');
+            let bad = false;
 
             if (isHonor) {
                 const volumeValue = Number(volume?.value);
-
-                if (
-                    !Number.isInteger(volumeValue) ||
-                    volumeValue < 1
-                ) {
-                    invalid = true;
+                if (!Number.isInteger(volumeValue) || volumeValue < 1) {
+                    bad = true;
                     invalidVolume = true;
                 }
             }
 
-            if (
-                !role.value ||
-                !district.value ||
-                !village.value ||
-                !sls.length
-            ) {
+            if (!role.value || !district.value || !village.value || !sls.length) {
+                bad = true;
+            }
+
+            if (bad) {
                 invalid = true;
+                if (!firstBad) firstBad = row;
             }
         });
 
         if (!selected.length || invalid) {
             e.preventDefault();
 
+            if (firstBad) {
+                // Pastikan baris bermasalah tampil: buka halaman tempat ia berada.
+                if (firstBad.dataset.match === '0') {
+                    document.getElementById('staff-filter').value = '';
+                    rows.forEach(r => { r.dataset.match = '1'; });
+                }
+                page = Math.floor(matching().indexOf(firstBad) / perPage) + 1;
+                renderPage();
+                firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
             if (!selected.length) {
                 alert('Pilih minimal satu petugas terlebih dahulu.');
             } else if (invalidVolume) {
                 alert('Isi volume untuk setiap petugas dengan angka bulat minimal 1.');
             } else {
-                alert(
-                    'Lengkapi role, kecamatan, desa, dan pilih minimal satu wilayah untuk setiap petugas.'
-                );
+                alert('Lengkapi role, kecamatan, desa, dan pilih minimal satu wilayah untuk setiap petugas.');
             }
         }
     });
 
     updateTotal();
+    renderPage();
 })();
 </script>
 @endpush

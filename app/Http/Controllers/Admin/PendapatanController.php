@@ -38,6 +38,9 @@ class PendapatanController extends Controller
         };
 
         $namaPetugas = Petugas::pluck('nama_lengkap', 'id');               // [petugas_id => nama]
+        $emailPetugas = DB::table('petugas')
+            ->join('users', 'users.id', '=', 'petugas.user_id')
+            ->pluck('users.email', 'petugas.id'); 
         $namaKegiatan = DB::table('kegiatan')->pluck('nama_kegiatan', 'id');
         $namaSub      = DB::table('sub_kegiatan')->pluck('nama_sub_kegiatan', 'id');
         $jenisSub     = DB::table('sub_kegiatan')->pluck('jenis_pengaturan', 'id');
@@ -55,9 +58,10 @@ class PendapatanController extends Controller
         }
 
         $hasil = [];
-        $siapkan = function ($petugasId) use (&$hasil, $namaPetugas) {
+        $siapkan = function ($petugasId) use (&$hasil, $namaPetugas, $emailPetugas) {
             $hasil[$petugasId] ??= [
                 'nama'     => $namaPetugas[$petugasId] ?? '-',
+                'email'    => $emailPetugas[$petugasId] ?? null,
                 'honor'    => 0,
                 'translok' => 0,
                 'total'    => 0,

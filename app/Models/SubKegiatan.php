@@ -26,6 +26,8 @@ class SubKegiatan extends Model
         return $this->belongsTo(Kegiatan::class);
     }
 
+    public function skPelaksanaan(): HasOne { return $this->hasOne(SkPelaksanaan::class, 'sub_kegiatan_id'); }
+
     public function penugasan(): HasMany
     {
         return $this->hasMany(Penugasan::class, 'sub_kegiatan_id');

@@ -22,6 +22,16 @@
 
 <div class="card p-3">
     <h5 class="mb-3">Riwayat Laporan</h5>
+    <form class="d-flex flex-wrap align-items-end gap-2 mb-3" method="GET" action="{{ route('admin.monitoring-honor.show', [$kegiatan, $penugasan]) }}">
+    <div>
+        <label class="form-label small mb-1" for="s-tanggal">Tanggal laporan</label>
+        <input id="s-tanggal" type="date" name="tanggal" class="form-control form-control-sm" value="{{ request('tanggal') }}">
+    </div>
+    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Tampilkan</button>
+    @if(request('tanggal'))
+        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.monitoring-honor.show', [$kegiatan, $penugasan]) }}"><i class="bi bi-x-lg me-1"></i>Semua tanggal</a>
+    @endif
+</form>
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead><tr><th>Tanggal</th><th>Laporan</th><th class="text-end">Jumlah</th><th>Foto</th></tr></thead>

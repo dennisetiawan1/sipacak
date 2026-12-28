@@ -11,12 +11,24 @@
 <p class="text-secondary">{{ $kegiatan->nama_kegiatan }}</p>
 
 @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
+@if($errors->any())
+    <div class="alert alert-danger">
+        <strong>BAST belum dibuat.</strong>
+        <ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+    </div>
+@endif
+@if(session('generation_errors'))
+    <div class="alert alert-warning">
+        <strong>Rincian pembuatan PDF:</strong>
+        <ul class="mb-0">@foreach(session('generation_errors') as $error)<li>{{ $error }}</li>@endforeach</ul>
+    </div>
+@endif
 
 <div class="card p-3 mb-3">
-    <h5>Siapkan Data BAST</h5>
-    <a class="btn btn-outline-success mb-3" href="{{ route('admin.bast.template', $kegiatan) }}@if($subId){{ '?sub_kegiatan_id='.$subId }}@endif">Download Template Excel</a>
+    <h5>Buat BAST</h5>
+    <p class="text-secondary">BAST dibuat otomatis berdasarkan Perjanjian Kerja, penugasan, dan profil petugas. Pastikan NIK, alamat, dan pekerjaan petugas sudah lengkap.</p>
 
-    <form method="POST" enctype="multipart/form-data" action="{{ route('admin.bast.import', $kegiatan) }}">
+    <form method="POST" action="{{ route('admin.bast.generate', $kegiatan) }}">
         @csrf
         @if($subId)<input type="hidden" name="sub_kegiatan_id" value="{{ $subId }}">@endif
         <div class="row">
@@ -40,31 +52,22 @@
                 <label class="form-label">Alamat Unit Kerja</label>
                 <input class="form-control" name="alamat_unit_kerja" value="{{ old('alamat_unit_kerja', $prefill['alamat_unit_kerja']) }}" maxlength="255">
             </div>
-            <div class="col-12 mb-3">
-                <label class="form-label">Upload Excel BAST</label>
-                <input type="file" class="form-control" name="excel" accept=".xlsx,.xls" required>
-                <small class="text-muted">Upload ulang akan menggantikan seluruh data dan PDF BAST sebelumnya.</small>
+            <div class="col-md-4 mb-3">
+                <label class="form-label" for="tanggal_bast">Tanggal BAST</label>
+                <input type="date" id="tanggal_bast" class="form-control" name="tanggal_bast" value="{{ old('tanggal_bast', $prefill['tanggal_bast']) }}" required>
+            </div>
+            <div class="col-md-5 mb-3">
+                <label class="form-label" for="format_nomor_bast">Format nomor BAST</label>
+                <input type="text" id="format_nomor_bast" class="form-control" name="format_nomor" value="{{ old('format_nomor', $prefill['format_nomor']) }}" maxlength="100" required>
+                <small class="text-secondary">Format harus memuat <code>{no}</code>, contoh: <b id="contoh_nomor_bast"></b></small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label" for="nomor_awal_bast">Nomor awal</label>
+                <input type="number" min="1" step="1" id="nomor_awal_bast" class="form-control" name="nomor_awal" value="{{ old('nomor_awal', $prefill['nomor_awal']) }}" required>
             </div>
         </div>
-        <button class="btn btn-success">Validasi dan Buat BAST</button>
+        <button class="btn btn-success"><i class="bi bi-file-earmark-pdf me-1"></i>Buat BAST dan PDF</button>
     </form>
-
-    @if($errors->any())
-        <div class="alert alert-danger mt-3 mb-0">
-            <strong>Upload belum diproses.</strong>
-            <ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-        </div>
-    @endif
-    @if(session('import_errors'))
-        <hr><h6>Baris yang perlu diperbaiki</h6>
-        <ul class="mb-0">@foreach(session('import_errors') as $error)<li>{{ $error }}</li>@endforeach</ul>
-    @endif
-    @if($admin?->uploaded_at)
-        <div class="mt-3 small text-muted">
-            <div>File Excel terakhir: <strong>{{ $admin->file_excel_original_name ?: basename($admin->file_excel_path) }}</strong></div>
-            <div>Diunggah: {{ $admin->uploaded_at->format('d/m/Y H:i') }}</div>
-        </div>
-    @endif
 </div>
 
 <div class="card p-3 table-responsive">
@@ -89,9 +92,22 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="5" class="text-center text-secondary py-4">Belum ada BAST. Unggah Excel untuk membuatnya.</td></tr>
+            <tr><td colspan="5" class="text-center text-secondary py-4">Belum ada BAST. Buat Perjanjian Kerja dan lengkapi data petugas terlebih dahulu.</td></tr>
         @endforelse
         </tbody>
     </table>
 </div>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const format = document.getElementById('format_nomor_bast');
+    const awal = document.getElementById('nomor_awal_bast');
+    const contoh = document.getElementById('contoh_nomor_bast');
+    const preview = () => { contoh.textContent = format.value.replace('{no}', awal.value || '1'); };
+    format.addEventListener('input', preview);
+    awal.addEventListener('input', preview);
+    preview();
+});
+</script>
+@endpush
 @endsection
