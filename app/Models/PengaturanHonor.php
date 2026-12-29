@@ -10,6 +10,7 @@ class PengaturanHonor extends Model
     protected $table = 'pengaturan_honor';
 
     protected $fillable = [
+        'kegiatan_id',
         'sub_kegiatan_id',
         'is_aktif',
         'honor_tanggal_mulai',
@@ -33,5 +34,10 @@ class PengaturanHonor extends Model
     public function subKegiatan(): BelongsTo
     {
         return $this->belongsTo(SubKegiatan::class);
+    }
+
+    public function kegiatan(): BelongsTo
+    {
+        return $this->belongsTo(Kegiatan::class);
     }
 }

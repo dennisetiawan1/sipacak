@@ -15,7 +15,7 @@ class DashboardController extends Controller
     {
         $today = Carbon::now('Asia/Jakarta')->startOfDay();
 
-        $allAssignments = Penugasan::with(['kegiatan.subKegiatan', 'subKegiatan', 'kecamatan', 'wilayahScopes.desaKelurahan', 'wilayahScopes.sls', 'wilayahScopes.subSls'])
+        $allAssignments = Penugasan::with(['kegiatan.subKegiatan', 'kegiatan.pengaturanHonor', 'subKegiatan.pengaturanHonor', 'kecamatan', 'wilayahScopes.desaKelurahan', 'wilayahScopes.sls', 'wilayahScopes.subSls'])
             ->whereHas('petugas', fn ($query) => $query->where('user_id', auth()->id()))
             ->whereHas('kegiatan')
             // Assignment langsung dan assignment sub-kegiatan adalah konteks valid terpisah.
@@ -81,7 +81,8 @@ class DashboardController extends Controller
     private function period(Penugasan $assignment, string $edge): ?Carbon
     {
         $subDate = $assignment->subKegiatan?->{'tanggal_' . ($edge === 'start' ? 'mulai' : 'selesai')};
-        $date = $subDate ?: $assignment->kegiatan?->{'tanggal_' . ($edge === 'start' ? 'mulai' : 'selesai')};
+        $honorDate = $assignment->pengaturan_honor_efektif?->{'honor_tanggal_' . ($edge === 'start' ? 'mulai' : 'selesai')};
+        $date = $subDate ?: $honorDate ?: $assignment->kegiatan?->{'tanggal_' . ($edge === 'start' ? 'mulai' : 'selesai')};
         return $date ? Carbon::parse($date, 'Asia/Jakarta') : null;
     }
 

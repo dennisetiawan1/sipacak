@@ -7,12 +7,12 @@
 
 <div class="mb-3">
     <a class="admin-lpd-back"
-       href="{{ route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $subId]) }}">
+       href="{{ $subKegiatan ? route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $subKegiatan]) : route('admin.kegiatan.show', $kegiatan) }}">
         <i class="bi bi-arrow-left"></i> Kembali
     </a>
 </div>
 
-<h2>Kelola BAST · {{ $subKegiatan->nama_sub_kegiatan }}</h2>
+<h2>Kelola BAST · {{ $subKegiatan?->nama_sub_kegiatan ?? $kegiatan->nama_kegiatan }}</h2>
 <p class="text-secondary">{{ $kegiatan->nama_kegiatan }}</p>
 
 @if(session('status'))

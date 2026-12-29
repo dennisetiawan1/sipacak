@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\DaftarHonor;
+use App\Models\Kegiatan;
 use App\Models\SubKegiatan;
 use App\Support\TerbilangAngka;
 use Carbon\Carbon;
@@ -14,11 +15,15 @@ class DaftarHonorService
     /**
      * Menghitung rekap honor sub kegiatan.
      */
-    public function rekap(SubKegiatan $sub, ?string $bulan = null): array
+    public function rekap(Kegiatan|SubKegiatan $scope, ?string $bulan = null): array
     {
         $q = DB::table('progress_honor as ph')
             ->join('penugasan as p', 'p.id', '=', 'ph.penugasan_id')
-            ->where('p.sub_kegiatan_id', $sub->id);
+            ->when(
+                $scope instanceof SubKegiatan,
+                fn ($query) => $query->where('p.sub_kegiatan_id', $scope->id),
+                fn ($query) => $query->where('p.kegiatan_id', $scope->id)->whereNull('p.sub_kegiatan_id')
+            );
 
         if ($bulan) {
             $awal = Carbon::parse($bulan . '-01')->startOfMonth();
@@ -47,11 +52,18 @@ class DaftarHonorService
     /**
      * Mengambil atau membuat data daftar honor.
      */
-    public function daftar(SubKegiatan $sub): DaftarHonor
+    public function daftar(Kegiatan|SubKegiatan $scope): DaftarHonor
     {
+        if ($scope instanceof Kegiatan) {
+            return DaftarHonor::firstOrNew([
+                'kegiatan_id' => $scope->id,
+                'sub_kegiatan_id' => null,
+            ]);
+        }
+
         return DaftarHonor::firstOrNew(
-            ['sub_kegiatan_id' => $sub->id],
-            ['kegiatan_id' => $sub->kegiatan_id]
+            ['sub_kegiatan_id' => $scope->id],
+            ['kegiatan_id' => $scope->kegiatan_id]
         );
     }
 
@@ -59,18 +71,18 @@ class DaftarHonorService
      * Menyiapkan seluruh data untuk halaman daftar honor.
      */
     public function content(
-        SubKegiatan $sub,
+        Kegiatan|SubKegiatan $scope,
         DaftarHonor $daftar,
         ?string $bulan = null
     ): array {
-        $r = $this->rekap($sub, $bulan);
+        $r = $this->rekap($scope, $bulan);
 
         // PPH dan jumlah bersih keseluruhan.
         $pph = (float) $daftar->pph21;
         $bersih = max(0, $r['bruto'] - $pph);
 
         // Mengambil rincian setiap petugas.
-        $rincianPetugas = $this->rincianPetugas($sub, $bulan);
+        $rincianPetugas = $this->rincianPetugas($scope, $bulan);
 
         // Pembagian PPH secara proporsional berdasarkan bruto.
         $totalBrutoRincian = collect($rincianPetugas)->sum('bruto');
@@ -103,8 +115,10 @@ class DaftarHonorService
         }
 
         // Tahun dan tanggal dokumen.
+        $tanggalMulai = $this->tanggalMulai($scope);
+        $namaKegiatan = $this->namaKegiatan($scope);
         $tahun = $daftar->tahun_anggaran
-            ?? $sub->tanggal_mulai?->format('Y')
+            ?? $tanggalMulai?->format('Y')
             ?? now()->format('Y');
 
         $tanggal = ($daftar->tanggal_dokumen ?? now())
@@ -134,7 +148,7 @@ class DaftarHonorService
         return [
             // IDENTITAS DAFTAR
             'judul' => $daftar->nama_daftar
-                ?: 'Honor Petugas ' . $sub->nama_sub_kegiatan,
+                ?: 'Honor Petugas ' . $namaKegiatan,
             'satker' => config('anggaran.satker'),
             'tahun' => $tahun,
 
@@ -159,7 +173,7 @@ class DaftarHonorService
             ),
 
             // DATA HALAMAN 1
-            'uraian' => $daftar->uraian ?: $sub->nama_sub_kegiatan,
+            'uraian' => $daftar->uraian ?: $namaKegiatan,
             'keterangan' => $daftar->keterangan,
             'jumlah' => $r['jumlah'],
             'bruto' => $r['bruto'],
@@ -205,15 +219,14 @@ class DaftarHonorService
      * Menyiapkan data untuk PDF Rekap Honor.
      */
     public function contentRekap(
-        SubKegiatan $sub,
+        Kegiatan|SubKegiatan $scope,
         DaftarHonor $daftar
     ): array {
         // Mengambil seluruh data honor tanpa filter bulan.
-        $data = $this->content($sub, $daftar, null);
+        $data = $this->content($scope, $daftar, null);
 
-        // Mengambil periode resmi dari tabel sub_kegiatan.
-        $tanggalMulai = $sub->tanggal_mulai;
-        $tanggalSelesai = $sub->tanggal_selesai;
+        $tanggalMulai = $this->tanggalMulai($scope);
+        $tanggalSelesai = $this->tanggalSelesai($scope);
 
         // Membentuk informasi periode bulan.
         if ($tanggalMulai && $tanggalSelesai) {
@@ -262,13 +275,17 @@ class DaftarHonorService
      * Mengambil rincian honor setiap petugas.
      */
     private function rincianPetugas(
-        SubKegiatan $sub,
+        Kegiatan|SubKegiatan $scope,
         ?string $bulan = null
     ): array {
         $q = DB::table('progress_honor as ph')
             ->join('penugasan as p', 'p.id', '=', 'ph.penugasan_id')
             ->join('petugas as pt', 'pt.id', '=', 'p.petugas_id')
-            ->where('p.sub_kegiatan_id', $sub->id);
+            ->when(
+                $scope instanceof SubKegiatan,
+                fn ($query) => $query->where('p.sub_kegiatan_id', $scope->id),
+                fn ($query) => $query->where('p.kegiatan_id', $scope->id)->whereNull('p.sub_kegiatan_id')
+            );
 
         if ($bulan) {
             $awal = Carbon::parse($bulan . '-01')->startOfMonth();
@@ -318,6 +335,31 @@ class DaftarHonorService
             ->orderBy('pt.nama_lengkap')
             ->get()
             ->toArray();
+    }
+
+    private function namaKegiatan(Kegiatan|SubKegiatan $scope): string
+    {
+        return $scope instanceof SubKegiatan
+            ? $scope->nama_sub_kegiatan
+            : $scope->nama_kegiatan;
+    }
+
+    private function tanggalMulai(Kegiatan|SubKegiatan $scope): ?Carbon
+    {
+        $tanggal = $scope instanceof SubKegiatan
+            ? ($scope->tanggal_mulai ?? $scope->kegiatan?->tanggal_mulai)
+            : $scope->tanggal_mulai;
+
+        return $tanggal ? Carbon::parse($tanggal) : null;
+    }
+
+    private function tanggalSelesai(Kegiatan|SubKegiatan $scope): ?Carbon
+    {
+        $tanggal = $scope instanceof SubKegiatan
+            ? ($scope->tanggal_selesai ?? $scope->kegiatan?->tanggal_selesai)
+            : $scope->tanggal_selesai;
+
+        return $tanggal ? Carbon::parse($tanggal) : null;
     }
 
     /**

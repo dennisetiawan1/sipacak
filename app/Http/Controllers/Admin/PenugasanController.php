@@ -50,11 +50,10 @@ class PenugasanController extends Controller {
  public function store(Request $r,Kegiatan $kegiatan){
   $subId=$r->input('sub_kegiatan_id');
     $subKegiatan=$subId?$kegiatan->subKegiatan()->findOrFail($subId):null;
-    $isHonorSub = !$subKegiatan || in_array(
-        $subKegiatan->jenis_pengaturan,
-        ['honor', 'honor-translok'],
-        true
-    );
+    $jenisPengaturan = $subKegiatan?->jenis_pengaturan
+        ?? $kegiatan->jenis_pengaturan
+        ?? 'honor-translok';
+    $hasHonor = in_array($jenisPengaturan, ['honor', 'honor-translok'], true);
   $roles=$kegiatan->roles->pluck('role')->all();
   $mode=$kegiatan->jenis_data_wilayah ?? 'sls';
   $incoming=$r->input('staff_assignments',[]);
@@ -66,7 +65,7 @@ class PenugasanController extends Controller {
    'staff_assignments.*.petugas_id'=>'required|distinct|exists:petugas,id',
    'staff_assignments.*.kecamatan_id'=>'required|exists:kecamatan,id',
    'staff_assignments.*.role'=>['required',Rule::in($roles)],
-   'staff_assignments.*.volume' => $isHonorSub ? 'required|integer|min:1' : 'nullable|integer|min:0',
+   'staff_assignments.*.volume' => $hasHonor ? 'required|integer|min:1' : 'nullable|integer|min:0',
    'staff_assignments.*.wilayah_id'=>'required|array|min:1',
    'staff_assignments.*.wilayah_id.*'=>'required|string|max:500',
   ],[
@@ -77,7 +76,7 @@ class PenugasanController extends Controller {
    'staff_assignments.*.wilayah_id.min'=>"Pilih minimal satu {$areaLabel} untuk setiap petugas yang dicentang.",
   ]);
   $created=0;$duplicates=0;
-    DB::transaction(function()use($data,$kegiatan,$r,$subId,$mode,$isHonorSub,&$created,&$duplicates){
+    DB::transaction(function()use($data,$kegiatan,$r,$subId,$mode,$hasHonor,&$created,&$duplicates){
    foreach($data['staff_assignments'] as $row){
     $scopeRows=[];
     foreach(array_unique($row['wilayah_id']) as $token){
@@ -120,7 +119,7 @@ class PenugasanController extends Controller {
         ],
         [
             'role' => $row['role'],
-            'volume' => $isHonorSub ? $row['volume'] : 0,
+            'volume' => $hasHonor ? $row['volume'] : 0,
         ]
     );
     if($assignment->wasRecentlyCreated){$created++;ActivityLog::create(['user_id'=>$r->user()->id,'aksi'=>'assign','entitas'=>'penugasan','entitas_id'=>$assignment->id,'data_sesudah'=>$assignment->toArray(),'ip_address'=>$r->ip()]);}
@@ -128,7 +127,7 @@ class PenugasanController extends Controller {
         $duplicates++;
 
         $assignment->update(
-            ['role' => $row['role']] + ($isHonorSub ? ['volume' => $row['volume']] : [])
+            ['role' => $row['role']] + ($hasHonor ? ['volume' => $row['volume']] : [])
         );
     }
     // Sinkronkan hanya scope assignment yang sedang diedit; assignment lain tetap utuh.

@@ -16,9 +16,29 @@ use App\Support\DocumentFilename;
 
 class KwitansiController extends Controller
 {
+    private function supportsTranslok(Kegiatan $kegiatan): bool
+    {
+        $subId = request('sub_kegiatan_id');
+        if ($subId) {
+            return in_array(
+                $kegiatan->subKegiatan()->findOrFail($subId)->jenis_pengaturan,
+                ['translok', 'honor-translok'],
+                true
+            );
+        }
+
+        if ($kegiatan->mode_pengelolaan === 'sub') {
+            return $kegiatan->subKegiatan()
+                ->whereIn('jenis_pengaturan', ['translok', 'honor-translok'])
+                ->exists();
+        }
+
+        return in_array($kegiatan->jenis_pengaturan, ['translok', 'honor-translok'], true);
+    }
+
     public function index(Kegiatan $kegiatan)
     {
-        abort_unless(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true), 404);
+        abort_unless(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true) && $this->supportsTranslok($kegiatan), 404);
         $subId=request('sub_kegiatan_id'); if($subId){$kegiatan->subKegiatan()->findOrFail($subId);}
         $admin = $kegiatan->administrasiKwitansi()->where('sub_kegiatan_id', $subId)->with('rows.penugasan.petugas')->first();
         $rows = $kegiatan->penugasan()->where('sub_kegiatan_id', $subId)->with([
@@ -43,7 +63,7 @@ class KwitansiController extends Controller
 
     public function template(Request $request, Kegiatan $kegiatan)
     {
-        abort_unless(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true), 404);
+        abort_unless(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true) && $this->supportsTranslok($kegiatan), 404);
         $subId = $request->query('sub_kegiatan_id');
         if ($subId !== null && $subId !== '') $kegiatan->subKegiatan()->findOrFail($subId);
         $subId = ($subId !== null && $subId !== '') ? (int) $subId : null;
@@ -55,7 +75,7 @@ class KwitansiController extends Controller
 
     public function import(Request $request, Kegiatan $kegiatan, DocumentService $documentService, KwitansiWilayahService $wilayahService)
     {
-        abort_unless(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true), 404);
+        abort_unless(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true) && $this->supportsTranslok($kegiatan), 404);
         $subId = $request->input('sub_kegiatan_id');
         if ($subId !== null && $subId !== '') {
             $request->validate(['sub_kegiatan_id' => 'required|integer']);

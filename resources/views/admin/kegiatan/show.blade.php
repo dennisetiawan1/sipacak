@@ -4,13 +4,13 @@
 @section('content')
 <div class="mb-3"><a class="back-link" href="{{ route('admin.kegiatan.index', ['tab' => $kegiatan->status]) }}"><i class="bi bi-arrow-left"></i> Daftar Kegiatan</a></div>
 <div class="page-heading">
-    <div><div class="page-eyebrow">Dashboard kegiatan</div><h2>{{ $kegiatan->nama_kegiatan }}</h2><p>{{ $kegiatan->tanggal_mulai->translatedFormat('d F Y') }} – {{ $kegiatan->tanggal_selesai->translatedFormat('d F Y') }} · <span class="badge {{ $kegiatan->status === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($kegiatan->status) }}</span> · {{ strtoupper($kegiatan->tujuan_akhir) }}</p></div>
+    <div><div class="page-eyebrow">Dashboard kegiatan</div><h2>{{ $kegiatan->nama_kegiatan }}</h2><p>{{ $kegiatan->tanggal_mulai->translatedFormat('d F Y') }} – {{ $kegiatan->tanggal_selesai->translatedFormat('d F Y') }} · <span class="badge {{ $kegiatan->status === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($kegiatan->status) }}</span> · @if($kegiatan->mode_pengelolaan === 'langsung' && $kegiatan->jenis_pengaturan === 'honor') Honor @else {{ strtoupper($kegiatan->tujuan_akhir) }} @if($kegiatan->mode_pengelolaan === 'langsung') · {{ ['honor' => 'Honor', 'translok' => 'Translok', 'honor-translok' => 'Honor & Translok'][$kegiatan->jenis_pengaturan] ?? 'Jenis kegiatan belum dipilih' }} @else · Menggunakan Sub Kegiatan @endif @endif</p></div>
     <div class="d-flex flex-wrap gap-2">
-        {{-- Tombol Kelola SK --}}
-        <a class="btn btn-outline-success" href="{{ route('admin.kegiatan.sk.index', $kegiatan) }}">
-            <i class="bi bi-file-earmark-text me-1"></i>Kelola SK
-        </a>
-
+        @if($kegiatan->mode_pengelolaan === 'sub' && $kegiatan->subKegiatan->isNotEmpty())
+            <a class="btn btn-outline-success" href="{{ route('admin.kegiatan.sk.index', $kegiatan) }}">
+                <i class="bi bi-file-earmark-text me-1"></i>Kelola SK
+            </a>
+        @endif
         <a class="btn btn-outline-primary" href="{{ route('admin.kegiatan.edit', $kegiatan) }}"><i class="bi bi-pencil me-1"></i>Edit Kegiatan</a>
         <form method="POST" action="{{ route('admin.kegiatan.destroy', $kegiatan) }}" onsubmit="return confirm('Hapus kegiatan &quot;{{ e($kegiatan->nama_kegiatan) }}&quot;?\n\nSeluruh penugasan dan data administrasi kegiatan ini ikut terhapus. Tindakan ini tidak dapat dibatalkan.')">
             @csrf @method('DELETE')
@@ -21,9 +21,168 @@
 @if($kegiatan->status !== 'nonaktif')
 <div class="alert alert-warning py-2 small"><i class="bi bi-info-circle me-1"></i>Kegiatan hanya dapat dihapus jika statusnya <strong>Nonaktif</strong>. Setelah dinonaktifkan, kegiatan tetap dapat dihapus meskipun sudah memiliki petugas atau progress.</div>
 @endif
+@if($kegiatan->mode_pengelolaan === 'langsung' && in_array($kegiatan->jenis_pengaturan, ['honor', 'honor-translok'], true) && !$kegiatan->pengaturanHonor)
+<div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle me-1"></i>Pengaturan Honor kegiatan utama belum lengkap. Lengkapi harga satuan, satuan, dan periode melalui <a href="{{ route('admin.kegiatan.edit', $kegiatan) }}">Edit Kegiatan</a> sebelum petugas mengirim laporan Honor.</div>
+@endif
+
+@if($kegiatan->mode_pengelolaan === 'langsung')
+    <section class="card kd-direct-panel">
+        <div class="mb-3">
+            <h5 class="mb-1">Pengelolaan Kegiatan Utama</h5>
+            <p class="text-secondary small mb-0">Petugas dan administrasi dikelola langsung pada kegiatan ini. Tidak ada menu Sub Kegiatan untuk pola ini.</p>
+        </div>
+        <div class="kd-direct-actions">
+            <a class="kd-direct-action" href="{{ route('admin.penugasan.create', $kegiatan) }}">
+                <span class="kd-direct-icon green"><i class="bi bi-person-plus"></i></span>
+                <span><strong>Assign Petugas</strong><small>Tetapkan petugas langsung ke kegiatan utama.</small></span>
+                <i class="bi bi-chevron-right kd-direct-arrow"></i>
+            </a>
+            @if(in_array($kegiatan->jenis_pengaturan, ['translok', 'honor-translok'], true))
+                <a class="kd-direct-action" href="{{ route('admin.monitoring.index', $kegiatan) }}">
+                    <span class="kd-direct-icon blue"><i class="bi bi-clipboard-data"></i></span>
+                    <span><strong>Monitoring Progress</strong><small>Pantau progress dan dokumentasi petugas Translok.</small></span>
+                    <i class="bi bi-chevron-right kd-direct-arrow"></i>
+                </a>
+            @endif
+            @if(in_array($kegiatan->jenis_pengaturan, ['translok', 'honor-translok'], true) && in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true))
+                <a class="kd-direct-action" href="{{ route('admin.lpd.index', $kegiatan) }}">
+                    <span class="kd-direct-icon orange"><i class="bi bi-file-earmark-pdf"></i></span>
+                    <span><strong>Kelola LPD</strong><small>Lihat, buat, dan unduh LPD kegiatan.</small></span>
+                    <i class="bi bi-chevron-right kd-direct-arrow"></i>
+                </a>
+            @endif
+            @if(in_array($kegiatan->jenis_pengaturan, ['translok', 'honor-translok'], true) && in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true))
+                <a class="kd-direct-action" href="{{ route('admin.kwitansi.index', $kegiatan) }}">
+                    <span class="kd-direct-icon gold"><i class="bi bi-receipt"></i></span>
+                    <span><strong>Kelola Kwitansi</strong><small>Kelola administrasi dan dokumen kwitansi.</small></span>
+                    <i class="bi bi-chevron-right kd-direct-arrow"></i>
+                </a>
+            @endif
+            @if(in_array($kegiatan->jenis_pengaturan, ['honor', 'honor-translok'], true))
+                <a class="kd-direct-action" href="{{ route('admin.monitoring-honor.index', $kegiatan) }}">
+                    <span class="kd-direct-icon blue"><i class="bi bi-cash-coin"></i></span>
+                    <span><strong>Monitoring Honor</strong><small>Pantau laporan dan perolehan Honor petugas.</small></span>
+                    <i class="bi bi-chevron-right kd-direct-arrow"></i>
+                </a>
+                <a class="kd-direct-action" href="{{ route('admin.kegiatan.daftar-honor.index', $kegiatan) }}">
+                    <span class="kd-direct-icon orange"><i class="bi bi-journal-text"></i></span>
+                    <span><strong>Kelola Honor</strong><small>Atur data Daftar Honor dan unduh dokumennya.</small></span>
+                    <i class="bi bi-chevron-right kd-direct-arrow"></i>
+                </a>
+                <a class="kd-direct-action" href="{{ route('admin.perjanjian.index', $kegiatan) }}">
+                    <span class="kd-direct-icon green"><i class="bi bi-file-earmark-text"></i></span>
+                    <span><strong>Kelola Perjanjian</strong><small>Buat dan pantau perjanjian kerja Honor.</small></span>
+                    <i class="bi bi-chevron-right kd-direct-arrow"></i>
+                </a>
+                <a class="kd-direct-action" href="{{ route('admin.bast.index', $kegiatan) }}">
+                    <span class="kd-direct-icon gold"><i class="bi bi-file-earmark-check"></i></span>
+                    <span><strong>Kelola BAST</strong><small>Kelola berita acara serah terima pekerjaan.</small></span>
+                    <i class="bi bi-chevron-right kd-direct-arrow"></i>
+                </a>
+            @endif
+        </div>
+    </section>
+    <section class="card kd-direct-panel kd-direct-staff-panel">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h5 class="mb-1">Daftar Petugas</h5>
+                <p class="text-secondary small mb-0">Petugas yang ditugaskan langsung pada kegiatan ini.</p>
+            </div>
+            <span class="badge text-bg-light">{{ $kegiatan->penugasan->count() }} penugasan</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Nama Petugas</th>
+                        <th>Email</th>
+                        <th>Kecamatan</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($kegiatan->penugasan as $assignment)
+                        <tr>
+                            <td class="fw-semibold">{{ $assignment->petugas?->nama_lengkap ?? 'Petugas tidak ditemukan' }}</td>
+                            <td>{{ $assignment->petugas?->user?->email ?? '—' }}</td>
+                            <td>
+                                <strong>{{ $assignment->kecamatan?->nama_kecamatan ?? '—' }}</strong>
+                                @if($assignment->wilayahScopes->isNotEmpty())
+                                    <small class="d-block text-secondary mt-1">
+                                        {{ $assignment->wilayahScopes->map(fn ($scope) =>
+                                            $scope->desaKelurahan?->nama_wilayah
+                                            . ' · '
+                                            . (
+                                                $scope->blok_sensus
+                                                    ? 'Blok Sensus ' . $scope->blok_sensus
+                                                    : (
+                                                        $scope->subSls
+                                                            ? 'Sub-SLS ' . $scope->subSls->nmsubsls
+                                                            : 'SLS ' . ($scope->sls?->nmsls ?? '')
+                                                    )
+                                            )
+                                        )->unique()->implode(', ') }}
+                                    </small>
+                                @endif
+                            </td>
+                            <td>{{ $assignment->role }}</td>
+                            <td>
+                                <span class="badge {{ $assignment->status_penugasan === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">
+                                    {{ ucfirst($assignment->status_penugasan ?? 'aktif') }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-inline-flex flex-wrap gap-1">
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.penugasan.edit', $assignment) }}">
+                                        <i class="bi bi-pencil me-1"></i>Edit
+                                    </a>
+                                    <form method="POST" action="{{ route('admin.penugasan.destroy', $assignment) }}" class="m-0" onsubmit="return confirm('Hapus penugasan petugas ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="btn btn-sm btn-outline-danger" type="submit"
+                                            @disabled($assignment->progress->isNotEmpty())
+                                            @if($assignment->progress->isNotEmpty()) title="Sudah memiliki progress. Ubah status penugasan menjadi Nonaktif agar riwayat tetap tersimpan." @endif>
+                                            <i class="bi bi-trash3 me-1"></i>Hapus
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="text-center text-secondary py-4">Belum ada petugas yang ditugaskan.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+@endif
 
 <style>
 .kd-stats{margin:22px 0 26px!important;gap:16px}
+.kd-direct-panel{--kd-blue:#0093dd;--kd-green:#68b92e;--kd-orange:#ea891b;color:#263445;margin:0 0 26px!important;padding:clamp(18px,2.2vw,28px)!important;border:1px solid #e7edf3;border-radius:15px;box-shadow:0 4px 16px rgba(25,45,70,.045)}
+.kd-direct-panel h5{font-weight:700;color:#263445;margin-bottom:4px}
+.kd-direct-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px;width:100%}
+.kd-direct-action{padding:18px;display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;background:#fff;border:1px solid #e7edf3;border-radius:15px;box-shadow:0 4px 16px rgba(25,45,70,.045);transition:.18s ease;min-height:92px;width:100%;min-width:0}
+.kd-direct-action:hover{transform:translateY(-2px);border-color:#b9dff1;box-shadow:0 8px 22px rgba(0,147,221,.09)}
+.kd-direct-action strong{display:block;font-size:.96rem;margin-bottom:4px;color:#263445}
+.kd-direct-action > span:nth-child(2){min-width:0}
+.kd-direct-action small{display:block;color:#718096;line-height:1.45;overflow-wrap:anywhere}
+.kd-direct-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.15rem;flex:0 0 auto}
+.kd-direct-icon.blue{background:#e7f5fc;color:var(--kd-blue)}
+.kd-direct-icon.green{background:#edf7e5;color:#4d9620}
+.kd-direct-icon.orange{background:#fff3e4;color:#c87813}
+.kd-direct-icon.gold{background:#fff7df;color:#aa8015}
+.kd-direct-arrow{margin-left:auto;color:#9aa8b6}
+.kd-direct-actions:has(>.kd-direct-action:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.kd-direct-staff-panel .table-responsive{width:100%;border:1px solid #e8edf2;border-radius:12px;overflow-x:auto}
+.kd-direct-staff-panel .table{min-width:760px}
+.kd-direct-staff-panel .table th,.kd-direct-staff-panel .table td{padding:16px 18px}
+.kd-direct-staff-panel .table th{font-size:.76rem;color:#718096;background:#f8fafc;white-space:nowrap}
+.kd-direct-staff-panel .btn{min-height:38px;border-radius:9px;font-weight:600;padding:.4rem .75rem}
+@media(min-width:576px) and (max-width:991.98px){.kd-direct-actions:has(>.kd-direct-action:nth-child(3):last-child)>.kd-direct-action:last-child{grid-column:1/-1}}
+@media(max-width:575.98px){.kd-direct-panel{margin-bottom:20px!important;padding:16px!important}.kd-direct-actions{grid-template-columns:1fr;gap:12px}.kd-direct-action{min-height:88px;padding:16px}.kd-direct-staff-panel .table th,.kd-direct-staff-panel .table td{padding:13px 14px}}
 .kd-period{margin:0 0 26px!important;padding:20px 22px!important}
 .kd-menu{margin:0 0 26px!important;gap:16px}
 .kd-menu+.card{margin-top:0!important;padding:clamp(18px,2.2vw,28px)!important}
@@ -49,9 +208,10 @@
 .kd-manage-sub-btn{background:#c65b08;border-color:#c65b08}.kd-manage-sub-btn:hover{background:#a94d05;border-color:#a94d05}
 @media(max-width:767.98px){.kd-subsection{padding:1rem!important}.kd-sub-row-actions{justify-content:flex-start;flex-wrap:wrap;white-space:normal}.kd-sub-table-wrap .table{min-width:700px}}
 </style>
+@if($kegiatan->mode_pengelolaan === 'sub')
 <section class="card p-3 p-lg-4 mb-3 kd-subsection">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
-        <div class="kd-subsection-heading"><h5 class="mb-1">Sub Kegiatan</h5><p class="text-secondary small mb-0">Opsional: tambahkan Sub Kegiatan untuk memisahkan penugasan dan pengelolaan. Jika tidak digunakan, kegiatan tetap dikelola langsung seperti biasa.</p></div>
+        <div class="kd-subsection-heading"><h5 class="mb-1">Sub Kegiatan</h5><p class="text-secondary small mb-0">Pola pengelolaan kegiatan ini menggunakan Sub Kegiatan. Tambahkan sub untuk memisahkan penugasan dan administrasi, lalu kelola petugas serta progress dari masing-masing sub.</p></div>
         <span class="badge text-bg-light kd-count-badge">{{ $kegiatan->subKegiatan->count() }} sub kegiatan</span>
     </div>
 
@@ -276,20 +436,16 @@
         <tr>
             <td class="fw-semibold"><a href="{{ route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $sub]) }}" class="text-decoration-none">{{ $sub->nama_sub_kegiatan }}</a></td>
             <td>
-                @if($sub->jenis_pengaturan === 'honor')
+                @if($sub->jenis_pengaturan === 'honor-translok')
+                    <span class="badge text-bg-success">Honor & Translok</span>
+                @elseif($sub->jenis_pengaturan === 'honor')
                     <span class="badge text-bg-warning">Honor</span>
                 @elseif($sub->jenis_pengaturan === 'translok')
                     <span class="badge text-bg-primary">Translok</span>
-                @elseif($sub->jenis_pengaturan === 'honor-translok')
-                    <span class="badge text-bg-success">Honor & Translok</span>
                 @endif
             </td>
             <td class="text-end fw-semibold">
-                @if($sub->jenis_pengaturan === 'honor')
-                    Rp {{ number_format($sub->total_biaya ?? 0, 0, ',', '.') }}
-                @else
-                    Rp {{ number_format($sub->total_biaya ?? 0, 0, ',', '.') }}
-                @endif
+                Rp {{ number_format($sub->total_biaya ?? 0, 0, ',', '.') }}
             </td>
             <td>{{ $sub->tanggal_mulai?->format('d/m/Y') ?: $kegiatan->tanggal_mulai->format('d/m/Y') }} – {{ $sub->tanggal_selesai?->format('d/m/Y') ?: $kegiatan->tanggal_selesai->format('d/m/Y') }}</td>
             <td><span class="badge {{ $sub->status === 'aktif' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($sub->status) }}</span></td>
@@ -309,7 +465,7 @@
                 </div>
             </td>
         </tr>
-    @empty<tr><td colspan="5" class="text-center text-secondary py-3">Belum ada sub kegiatan.</td></tr>@endforelse
+    @empty<tr><td colspan="6" class="text-center text-secondary py-3">Belum ada sub kegiatan.</td></tr>@endforelse
     </tbody></table></div>
     @foreach($kegiatan->subKegiatan as $sub)
         <div class="modal fade" id="editSubKegiatan{{ $sub->id }}" tabindex="-1" aria-labelledby="editSubKegiatanLabel{{ $sub->id }}" aria-hidden="true">
@@ -336,17 +492,14 @@
         </div>
     @endforeach
 </section>
+@endif
 
-
-
-
-
-
+@if($kegiatan->mode_pengelolaan === 'sub')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
 
-    // ===== Tampilkan form sesuai Jenis Pengaturan =====
+    // ===== Tampilkan form sesuai Jenis Kegiatan =====
     const jenis        = document.getElementById('jenis_pengaturan_baru');
     const formTranslok = document.getElementById('form_translok_baru');
     const formHonor    = document.getElementById('form_honor_baru');
@@ -452,9 +605,7 @@ document.addEventListener('DOMContentLoaded', function () {
     aturPengaturan();
 });
 </script>
-
-
-
+@endif
 
 @endsection
 

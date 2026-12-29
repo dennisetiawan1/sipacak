@@ -11,7 +11,7 @@
     <div>
         <div class="page-eyebrow">Administrasi petugas honor</div>
         <h2>Perjanjian Kerja</h2>
-        <p class="mb-0">{{ $kegiatan->nama_kegiatan }}{{ $subKegiatan ? ' · ' . $subKegiatan->nama_sub_kegiatan : '' }} · honor dari: {{ $subs->pluck('nama_sub_kegiatan')->join(', ') }}</p>
+        <p class="mb-0">{{ $kegiatan->nama_kegiatan }}{{ $subKegiatan ? ' · ' . $subKegiatan->nama_sub_kegiatan : '' }} · honor dari: {{ $subs->isNotEmpty() ? $subs->pluck('nama_sub_kegiatan')->join(', ') : 'kegiatan utama' }}</p>
     </div>
 </div>
 

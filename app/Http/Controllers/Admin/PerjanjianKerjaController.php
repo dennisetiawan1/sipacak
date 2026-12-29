@@ -82,11 +82,11 @@ class PerjanjianKerjaController extends Controller
         foreach ($assignments->groupBy('petugas_id') as $rows) {
             foreach ($rows as $assignment) {
                 $name = $assignment->petugas->nama_lengkap;
-                $subName = $assignment->subKegiatan?->nama_sub_kegiatan ?? ('#' . $assignment->sub_kegiatan_id);
+                $subName = $assignment->subKegiatan?->nama_sub_kegiatan ?? $assignment->kegiatan?->nama_kegiatan;
                 if ((int) $assignment->volume < 1) {
                     $errors[] = "Volume honor '{$name}' pada '{$subName}' belum diisi.";
                 }
-                if ((float) ($assignment->subKegiatan?->pengaturanHonor?->harga_satuan ?? 0) <= 0) {
+                if ((float) ($assignment->pengaturan_honor_efektif?->harga_satuan ?? 0) <= 0) {
                     $errors[] = "Harga satuan honor '{$subName}' belum diatur.";
                 }
             }
@@ -211,7 +211,7 @@ class PerjanjianKerjaController extends Controller
         if ($subId === null || $subId === '') return null;
 
         $sub = $kegiatan->subKegiatan()->findOrFail($subId);
-        abort_unless($sub->jenis_pengaturan === 'honor', 404, 'Perjanjian Kerja hanya tersedia untuk sub kegiatan berjenis honor.');
+        abort_unless(in_array($sub->jenis_pengaturan, ['honor', 'honor-translok'], true), 404, 'Perjanjian Kerja hanya tersedia untuk sub kegiatan berjenis Honor.');
 
         return (int) $subId;
     }
@@ -219,10 +219,12 @@ class PerjanjianKerjaController extends Controller
     private function honorSubs(Kegiatan $kegiatan, ?int $subId = null)
     {
         $subs = $kegiatan->subKegiatan()
-            ->where('jenis_pengaturan', 'honor')
+            ->whereIn('jenis_pengaturan', ['honor', 'honor-translok'])
             ->when($subId, fn ($q) => $q->where('id', $subId))
             ->orderBy('id')->get();
-        abort_if($subs->isEmpty(), 404, 'Perjanjian Kerja hanya tersedia untuk kegiatan yang punya sub kegiatan berjenis honor.');
+        $mainHonor = $subId === null
+            && in_array($kegiatan->jenis_pengaturan, ['honor', 'honor-translok'], true);
+        abort_if($subs->isEmpty() && !$mainHonor, 404, 'Perjanjian Kerja hanya tersedia untuk kegiatan atau sub kegiatan berjenis Honor.');
 
         return $subs;
     }

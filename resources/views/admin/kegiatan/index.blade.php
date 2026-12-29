@@ -40,7 +40,7 @@
                     <td class="text-nowrap">{{ $item->tanggal_mulai->format('d/m/Y') }} – {{ $item->tanggal_selesai->format('d/m/Y') }}</td>
                     <td>{{ $item->penugasan_count }}</td>
                     <td>{{ $item->progress_count }}</td>
-                    <td>{{ $item->tujuan_akhir === 'keduanya' ? 'LPD dan Kwitansi' : ($item->tujuan_akhir === 'lpd' ? 'LPD' : 'Kwitansi') }}</td>
+                    <td>{{ $item->mode_pengelolaan === 'langsung' && $item->jenis_pengaturan === 'honor' ? 'Honor' : ($item->tujuan_akhir === 'keduanya' ? 'LPD dan Kwitansi' : ($item->tujuan_akhir === 'lpd' ? 'LPD' : 'Kwitansi')) }}</td>
                     <td class="text-center text-nowrap"><a class="btn btn-sm btn-primary" href="{{ route('admin.kegiatan.show', $item) }}"><i class="bi bi-gear me-1"></i>Kelola Kegiatan</a></td>
                 </tr>
             @empty

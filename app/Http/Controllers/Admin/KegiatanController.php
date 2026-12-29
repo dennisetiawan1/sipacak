@@ -61,12 +61,25 @@ public function index()
     );
 }
  public function create(){ return view('admin.kegiatan.form',['kegiatan'=>new Kegiatan]); }
- public function store(Request $r){ $data=$this->validated($r); $item=DB::transaction(function()use($data,$r){$k=Kegiatan::create(collect($data)->except('roles')->all()); foreach($data['roles'] as $role)$k->roles()->create(['role'=>$role]); ActivityLog::create(['user_id'=>$r->user()->id,'aksi'=>'create','entitas'=>'kegiatan','entitas_id'=>$k->id,'data_sesudah'=>$k->toArray(),'ip_address'=>$r->ip()]); return $k;}); return redirect()->route('admin.kegiatan.show',$item)->with('status','Kegiatan berhasil dibuat.'); }
+ public function store(Request $r){
+  $data=$this->validated($r);
+  $honor=$data['honor']??null;
+  unset($data['honor']);
+  $item=DB::transaction(function()use($data,$honor,$r){
+   $k=Kegiatan::create(collect($data)->except('roles')->all());
+   foreach($data['roles'] as $role)$k->roles()->create(['role'=>$role]);
+   if($honor!==null)$this->simpanHonor($k,$honor);
+   ActivityLog::create(['user_id'=>$r->user()->id,'aksi'=>'create','entitas'=>'kegiatan','entitas_id'=>$k->id,'data_sesudah'=>$k->toArray(),'ip_address'=>$r->ip()]);
+   return $k;
+  });
+  return redirect()->route('admin.kegiatan.show',$item)->with('status','Kegiatan berhasil dibuat.');
+ }
  
 public function show(Kegiatan $kegiatan)
 {
     $kegiatan->load([
         'roles',
+        'pengaturanHonor',
         'subKegiatan.pengaturanHonor',
         'penugasan.petugas.user',
         'penugasan.kecamatan',
@@ -132,7 +145,7 @@ public function show(Kegiatan $kegiatan)
             $totalHonor = (float) ($honorSelesaiBySubKegiatan[$sub->id] ?? 0);
             $totalTranslok = (float) ($translokBySubKegiatan[$sub->id] ?? 0);
 
-                if ($sub->jenis_pengaturan === 'honor') {
+                if (in_array($sub->jenis_pengaturan, ['honor', 'honor-translok'], true)) {
                     $totalBiaya = $totalHonor;
                 } elseif ($sub->jenis_pengaturan === 'translok') {
                     $totalBiaya = $totalTranslok;
@@ -252,8 +265,44 @@ public function show(Kegiatan $kegiatan)
         'petugasHonor'
     ));
 }
- public function edit(Kegiatan $kegiatan){ $kegiatan->load('roles'); return view('admin.kegiatan.form',compact('kegiatan')); }
- public function update(Request $r,Kegiatan $kegiatan){ if ($kegiatan->penugasan()->whereHas('progress')->exists() && $r->input('jenis_data_wilayah') !== $kegiatan->jenis_data_wilayah) { return back()->withInput()->withErrors(['jenis_data_wilayah'=>'Jenis data wilayah tidak dapat diubah karena kegiatan sudah memiliki progress.']); } $data=$this->validated($r); DB::transaction(function()use($data,$kegiatan,$r){$before=$kegiatan->toArray();$data['has_sub_kegiatan']=$kegiatan->subKegiatan()->exists();$kegiatan->update(collect($data)->except('roles')->all());$kegiatan->roles()->delete();foreach($data['roles'] as $role)$kegiatan->roles()->create(['role'=>$role]);ActivityLog::create(['user_id'=>$r->user()->id,'aksi'=>'update','entitas'=>'kegiatan','entitas_id'=>$kegiatan->id,'data_sebelum'=>$before,'data_sesudah'=>$kegiatan->fresh()->toArray(),'ip_address'=>$r->ip()]);}); return redirect()->route('admin.kegiatan.show',$kegiatan)->with('status','Kegiatan berhasil diperbarui.'); }
+ public function edit(Kegiatan $kegiatan){ $kegiatan->load('roles','subKegiatan','pengaturanHonor'); return view('admin.kegiatan.form',compact('kegiatan')); }
+ public function update(Request $r,Kegiatan $kegiatan){
+  if ($kegiatan->penugasan()->whereHas('progress')->exists() && $r->input('jenis_data_wilayah') !== $kegiatan->jenis_data_wilayah) {
+   return back()->withInput()->withErrors(['jenis_data_wilayah'=>'Jenis data wilayah tidak dapat diubah karena kegiatan sudah memiliki progress.']);
+  }
+  $currentMode=$kegiatan->mode_pengelolaan??($kegiatan->subKegiatan()->exists()?'sub':'langsung');
+  $requestedMode=$r->input('mode_pengelolaan',$currentMode);
+  if($requestedMode!==$currentMode&&($kegiatan->subKegiatan()->exists()||$kegiatan->penugasan()->exists())){
+   return back()->withInput()->withErrors(['mode_pengelolaan'=>'Pola pengelolaan tidak dapat diubah setelah kegiatan memiliki sub kegiatan atau penugasan.']);
+  }
+  if (
+   $requestedMode==='langsung' &&
+   !$kegiatan->subKegiatan()->exists() &&
+   $r->input('jenis_pengaturan') !== $kegiatan->jenis_pengaturan &&
+   $kegiatan->penugasan()->whereNull('sub_kegiatan_id')->whereHas('progressHonor')->exists()
+  ) {
+   return back()->withInput()->withErrors(['jenis_pengaturan'=>'Jenis kegiatan tidak dapat diubah karena penugasan kegiatan utama sudah memiliki progress Honor.']);
+  }
+  $data=$this->validated($r,$kegiatan);
+  $honor=$data['honor']??null;
+  unset($data['honor']);
+  DB::transaction(function()use($data,$honor,$kegiatan,$r){
+   $before=$kegiatan->toArray();
+   $data['has_sub_kegiatan']=$kegiatan->subKegiatan()->exists();
+   $kegiatan->update(collect($data)->except('roles')->all());
+   if($data['mode_pengelolaan']==='langsung'&&$data['has_sub_kegiatan']===false){
+    if(in_array($kegiatan->jenis_pengaturan,['honor','honor-translok'],true)&&$honor!==null){
+     $this->simpanHonor($kegiatan,$honor);
+    }elseif($kegiatan->jenis_pengaturan==='translok'){
+     $kegiatan->pengaturanHonor()->delete();
+    }
+   }
+   $kegiatan->roles()->delete();
+   foreach($data['roles'] as $role)$kegiatan->roles()->create(['role'=>$role]);
+   ActivityLog::create(['user_id'=>$r->user()->id,'aksi'=>'update','entitas'=>'kegiatan','entitas_id'=>$kegiatan->id,'data_sebelum'=>$before,'data_sesudah'=>$kegiatan->fresh()->toArray(),'ip_address'=>$r->ip()]);
+  });
+  return redirect()->route('admin.kegiatan.show',$kegiatan)->with('status','Kegiatan berhasil diperbarui.');
+ }
  public function destroy(Request $r,Kegiatan $kegiatan){
   if($kegiatan->status !== 'nonaktif'){
    return back()->withErrors(['kegiatan'=>'Kegiatan hanya dapat dihapus setelah statusnya diubah menjadi Nonaktif.']);
@@ -307,5 +356,73 @@ public function show(Kegiatan $kegiatan)
 
   return redirect()->route('admin.kegiatan.index')->with('status','Kegiatan "'.$namaKegiatan.'" beserta seluruh data terkait berhasil dihapus.');
  }
- private function validated(Request $r):array { $data=$r->validate(['nama_kegiatan'=>'required|string|max:150','nomor_kegiatan'=>[Rule::requiredIf(fn () => in_array($r->input('tujuan_akhir'), ['kwitansi','keduanya'], true)), 'nullable', 'string', 'max:150'],'tanggal_mulai'=>'required|date','tanggal_selesai'=>'required|date|after_or_equal:tanggal_mulai','status'=>['required',Rule::in(['aktif','nonaktif'])],'deskripsi'=>'nullable|string|max:5000','tujuan_akhir'=>['required',Rule::in(['lpd','kwitansi','keduanya'])],'jenis_data_wilayah'=>['required',Rule::in(['sls','blok_sensus'])],'roles'=>'required|array|min:1','roles.*'=>[Rule::in(['PPL','PML','Supervisor'])]],[],['nomor_kegiatan'=>'Akun POK']); $data['has_sub_kegiatan']=false; return $data; }
+ private function validated(Request $r, ?Kegiatan $kegiatan=null):array
+ {
+  $hasSubKegiatan=$kegiatan?->subKegiatan()->exists()??false;
+  $modePengelolaan=$r->input('mode_pengelolaan',$kegiatan?->mode_pengelolaan??($hasSubKegiatan?'sub':'langsung'));
+  $rules=[
+   'nama_kegiatan'=>'required|string|max:150',
+   'nomor_kegiatan'=>[Rule::requiredIf(fn () => in_array($r->input('tujuan_akhir'), ['kwitansi','keduanya'], true)), 'nullable', 'string', 'max:150'],
+   'tanggal_mulai'=>'required|date',
+   'tanggal_selesai'=>'required|date|after_or_equal:tanggal_mulai',
+   'status'=>['required',Rule::in(['aktif','nonaktif'])],
+   'deskripsi'=>'nullable|string|max:5000',
+   'tujuan_akhir'=>['required',Rule::in(['lpd','kwitansi','keduanya'])],
+   'jenis_data_wilayah'=>['required',Rule::in(['sls','blok_sensus'])],
+   'mode_pengelolaan'=>['required',Rule::in(['langsung','sub'])],
+   'roles'=>'required|array|min:1',
+   'roles.*'=>[Rule::in(['PPL','PML','Supervisor'])],
+  ];
+
+  if($modePengelolaan==='langsung'){
+   if($hasSubKegiatan){
+    throw \Illuminate\Validation\ValidationException::withMessages([
+     'mode_pengelolaan'=>'Kegiatan yang sudah memiliki Sub Kegiatan harus tetap menggunakan pola Sub Kegiatan.',
+    ]);
+   }
+   $rules += [
+    'jenis_pengaturan'=>['required',Rule::in(['honor','translok','honor-translok'])],
+    'honor'=>['required_if:jenis_pengaturan,honor,honor-translok','nullable','array'],
+    'honor.tanggal_mulai'=>['required_if:jenis_pengaturan,honor,honor-translok','nullable','date'],
+    'honor.tanggal_selesai'=>['required_if:jenis_pengaturan,honor,honor-translok','nullable','date','after_or_equal:honor.tanggal_mulai'],
+    'honor.bulan_bayar'=>['required_if:jenis_pengaturan,honor,honor-translok','nullable','date_format:Y-m'],
+    'honor.satuan'=>['required_if:jenis_pengaturan,honor,honor-translok','nullable','string','max:100'],
+    'honor.harga_satuan'=>['required_if:jenis_pengaturan,honor,honor-translok','nullable','numeric','min:0'],
+   ];
+  }
+
+  $data=$r->validate($rules,[],[
+   'nomor_kegiatan'=>'Akun POK',
+   'jenis_pengaturan'=>'Jenis Kegiatan',
+   'honor.bulan_bayar'=>'Bulan dan Tahun Bayar',
+  ]);
+  if(
+   $modePengelolaan==='langsung' &&
+   in_array($data['jenis_pengaturan'],['honor','honor-translok'],true) &&
+   ($data['honor']['bulan_bayar'] < substr($data['honor']['tanggal_mulai'],0,7) ||
+    $data['honor']['bulan_bayar'] > substr($data['honor']['tanggal_selesai'],0,7))
+  ){
+   throw \Illuminate\Validation\ValidationException::withMessages([
+    'honor.bulan_bayar'=>'Bulan dan Tahun Bayar harus berada dalam periode Honor.',
+   ]);
+  }
+  $data['has_sub_kegiatan']=$hasSubKegiatan;
+  if($modePengelolaan==='sub')unset($data['jenis_pengaturan'],$data['honor']);
+  return $data;
+ }
+
+ private function simpanHonor(Kegiatan $kegiatan,array $honor):void
+ {
+  $kegiatan->pengaturanHonor()->updateOrCreate(
+   ['kegiatan_id'=>$kegiatan->id],
+   [
+    'is_aktif'=>true,
+    'honor_tanggal_mulai'=>$honor['tanggal_mulai'],
+    'honor_tanggal_selesai'=>$honor['tanggal_selesai'],
+    'bulan_bayar'=>$honor['bulan_bayar'],
+    'satuan'=>$honor['satuan'],
+    'harga_satuan'=>$honor['harga_satuan'],
+   ]
+  );
+ }
 }

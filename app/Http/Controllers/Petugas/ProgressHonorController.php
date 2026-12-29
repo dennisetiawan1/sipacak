@@ -25,7 +25,7 @@ class ProgressHonorController extends Controller
     private function owned(Penugasan $penugasan): void
     {
         abort_unless($penugasan->petugas()->where('user_id', auth()->id())->exists(), 404);
-        $penugasan->loadMissing(['kegiatan', 'subKegiatan.pengaturanHonor', 'kecamatan']);
+        $penugasan->loadMissing(['kegiatan.pengaturanHonor', 'subKegiatan.pengaturanHonor', 'kecamatan']);
         abort_unless($penugasan->isHonor(), 404);
     }
 
@@ -33,12 +33,13 @@ class ProgressHonorController extends Controller
     {
         return $penugasan->status_penugasan === 'aktif'
             && $penugasan->kegiatan?->status === 'aktif'
-            && $penugasan->subKegiatan?->status === 'aktif';
+            && (!$penugasan->subKegiatan || $penugasan->subKegiatan->status === 'aktif');
     }
 
     private function ensureOpen(Penugasan $penugasan): void
     {
         abort_unless($this->canWrite($penugasan), 403, 'Penugasan/kegiatan/sub kegiatan sedang nonaktif. Data hanya dapat dilihat.');
+        abort_unless($penugasan->pengaturan_honor_efektif, 422, 'Pengaturan Honor belum dilengkapi oleh admin.');
     }
 
     /**
@@ -47,7 +48,7 @@ class ProgressHonorController extends Controller
      */
     private function hargaSatuan(Penugasan $penugasan): float
     {
-        return (float) ($penugasan->subKegiatan->pengaturanHonor?->harga_satuan ?? 0);
+        return (float) ($penugasan->pengaturan_honor_efektif?->harga_satuan ?? 0);
     }
 
     private function ringkasan(Penugasan $penugasan, ?int $exceptId = null): array
@@ -71,7 +72,7 @@ class ProgressHonorController extends Controller
         $canWrite = $this->canWrite($penugasan);
         $riwayat = $penugasan->progressHonor()->withCount('foto')->orderByDesc('tanggal')->paginate(15);
         $ringkasan = $this->ringkasan($penugasan);
-        $honor = $penugasan->subKegiatan->pengaturanHonor;
+        $honor = $penugasan->pengaturan_honor_efektif;
 
         return view('petugas.progress-honor.index', compact('penugasan', 'riwayat', 'canWrite', 'ringkasan', 'honor'));
     }
@@ -84,7 +85,7 @@ class ProgressHonorController extends Controller
         return view('petugas.progress-honor.form', [
             'penugasan' => $penugasan,
             'progress' => new ProgressHonor(['tanggal' => now()->toDateString()]),
-            'honor' => $penugasan->subKegiatan->pengaturanHonor,
+            'honor' => $penugasan->pengaturan_honor_efektif,
             'ringkasan' => $this->ringkasan($penugasan),
             'maxFoto' => self::MAX_FOTO,
         ]);
@@ -128,7 +129,7 @@ class ProgressHonorController extends Controller
         return view('petugas.progress-honor.form', [
             'penugasan' => $penugasan,
             'progress' => $progress,
-            'honor' => $penugasan->subKegiatan->pengaturanHonor,
+            'honor' => $penugasan->pengaturan_honor_efektif,
             'ringkasan' => $this->ringkasan($penugasan, $progress->id),
             'maxFoto' => self::MAX_FOTO,
         ]);
@@ -207,6 +208,13 @@ class ProgressHonorController extends Controller
     private function validated(Request $request, Penugasan $penugasan, ?ProgressHonor $current = null): array
     {
         $sub = $penugasan->subKegiatan;
+        $honor = $penugasan->pengaturan_honor_efektif;
+        $tanggalMulai = $honor?->honor_tanggal_mulai
+            ?? $sub?->tanggal_mulai
+            ?? $penugasan->kegiatan?->tanggal_mulai;
+        $tanggalSelesai = $honor?->honor_tanggal_selesai
+            ?? $sub?->tanggal_selesai
+            ?? $penugasan->kegiatan?->tanggal_selesai;
         $ringkasan = $this->ringkasan($penugasan, $current?->id);
 
         $tanggalRules = [
@@ -216,8 +224,8 @@ class ProgressHonorController extends Controller
                 ->where('penugasan_id', $penugasan->id)
                 ->ignore($current?->id),
         ];
-        if ($sub->tanggal_mulai)   $tanggalRules[] = 'after_or_equal:' . $sub->tanggal_mulai->toDateString();
-        if ($sub->tanggal_selesai) $tanggalRules[] = 'before_or_equal:' . $sub->tanggal_selesai->toDateString();
+        if ($tanggalMulai)   $tanggalRules[] = 'after_or_equal:' . $tanggalMulai->toDateString();
+        if ($tanggalSelesai) $tanggalRules[] = 'before_or_equal:' . $tanggalSelesai->toDateString();
 
         $jumlahRules = ['required', 'integer', 'min:1'];
         if ($ringkasan['sisa'] !== null) {
@@ -238,8 +246,8 @@ class ProgressHonorController extends Controller
 
         return $request->validate($rules, [
             'tanggal.unique' => 'Laporan untuk tanggal ini sudah ada. Silakan edit dari riwayat.',
-            'tanggal.after_or_equal' => 'Tanggal di luar periode sub kegiatan.',
-            'tanggal.before_or_equal' => 'Tanggal tidak boleh melewati tanggal selesai sub kegiatan.',
+            'tanggal.after_or_equal' => 'Tanggal di luar periode Honor.',
+            'tanggal.before_or_equal' => 'Tanggal tidak boleh melewati akhir periode Honor.',
             'laporan.min' => 'Laporan kegiatan minimal ' . self::MIN_LAPORAN . ' karakter.',
             'jumlah.max' => 'Jumlah melebihi sisa target (' . ($ringkasan['sisa'] ?? 0) . ').',
             'jumlah.min' => 'Jumlah minimal 1.',

@@ -11,11 +11,10 @@ use Illuminate\Support\Facades\Storage;
 /** Menyusun isi Perjanjian Kerja petugas honor dan merender PDF-nya. */
 class PerjanjianKerjaService
 {
-    /** Penugasan honor yang punya sub kegiatan (kolom honorarium di Excel ditentukan per sub kegiatan). */
+    /** Penugasan Honor pada kegiatan utama atau pada satu/semua sub kegiatan. */
     public static function honorAssignments(int $kegiatanId, ?int $subKegiatanId = null): Collection
     {
         return BastService::honorAssignments($kegiatanId)
-            ->filter(fn ($a) => $a->sub_kegiatan_id !== null)
             ->when($subKegiatanId, fn ($c) => $c->where('sub_kegiatan_id', $subKegiatanId))
             ->values();
     }
@@ -29,19 +28,19 @@ class PerjanjianKerjaService
         ->sortBy('sub_kegiatan_id')
         ->map(function ($a) {
             $volume = (int) $a->volume;
-            $harga = (float) ($a->subKegiatan?->pengaturanHonor?->harga_satuan ?? 0);
+            $harga = (float) ($a->pengaturan_honor_efektif?->harga_satuan ?? 0);
             $nominal = (int) round($volume * $harga);
             if ($nominal < 1 || $volume < 1) return null;
 
             $rp = $this->rupiah($nominal);
 
             return [
-                'label' => 'Honorarium ' . ($a->subKegiatan?->nama_sub_kegiatan ?? ''),
+                'label' => 'Honorarium ' . ($a->subKegiatan?->nama_sub_kegiatan ?? $a->kegiatan?->nama_kegiatan ?? ''),
                 'rp' => $rp['angka'],
                 'rp_kata' => $rp['kata'],
                 'volume' => number_format($volume, 0, ',', '.'),
                 'volume_kata' => $this->title(TerbilangAngka::kata($volume)),
-                'satuan' => mb_strtolower(trim((string) ($a->subKegiatan?->pengaturanHonor?->satuan ?? '')) ?: 'dokumen'),
+                'satuan' => mb_strtolower(trim((string) ($a->pengaturan_honor_efektif?->satuan ?? '')) ?: 'dokumen'),
             ];
         })
         ->filter()->values()->all();

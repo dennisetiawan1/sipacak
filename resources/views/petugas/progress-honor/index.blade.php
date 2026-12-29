@@ -5,12 +5,12 @@
 
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
     <div>
-        <a class="btn btn-sm btn-outline-primary mb-3" href="{{ route('petugas.sub-kegiatan.index', ['kegiatan' => $penugasan->kegiatan_id, 'role' => $penugasan->role]) }}">
-            <i class="bi bi-arrow-left me-1"></i>Kembali ke Sub Kegiatan
+        <a class="btn btn-sm btn-outline-primary mb-3" href="{{ $penugasan->subKegiatan ? route('petugas.sub-kegiatan.index', ['kegiatan' => $penugasan->kegiatan_id, 'role' => $penugasan->role]) : route('petugas.dashboard') }}">
+            <i class="bi bi-arrow-left me-1"></i>{{ $penugasan->subKegiatan ? 'Kembali ke Sub Kegiatan' : 'Kembali ke Kegiatan' }}
         </a>
         <span class="page-eyebrow d-block">LAPORAN KEGIATAN</span>
         <h2 class="mb-1">{{ $penugasan->kegiatan->nama_kegiatan }}</h2>
-        <div class="fw-semibold text-primary mb-1"><i class="bi bi-diagram-3 me-1"></i>{{ $penugasan->subKegiatan->nama_sub_kegiatan }}</div>
+        <div class="fw-semibold text-primary mb-1"><i class="bi bi-diagram-3 me-1"></i>{{ $penugasan->subKegiatan?->nama_sub_kegiatan ?? $penugasan->kegiatan->nama_kegiatan }}</div>
         <div class="text-secondary small"><i class="bi bi-person-badge me-1"></i>{{ $penugasan->role }} · {{ $penugasan->kecamatan->nama_kecamatan ?? '' }}</div>
     </div>
     @if($canWrite)

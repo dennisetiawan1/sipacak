@@ -14,17 +14,25 @@ class Penugasan extends Model {
  public function lpd(): HasMany { return $this->hasMany(Lpd::class); }
  public function kwitansi(): HasMany { return $this->hasMany(Kwitansi::class); }
 
- // Penugasan tanpa sub kegiatan dianggap honor (sama seperti halaman assign petugas).
+ // Penugasan mewarisi jenis pengaturan dari kegiatan utama jika tidak memiliki sub kegiatan.
  public function getJenisPengaturanEfektifAttribute(): string
  {
-     return $this->subKegiatan?->jenis_pengaturan ?? 'honor';
+     return $this->subKegiatan?->jenis_pengaturan
+         ?? $this->kegiatan?->jenis_pengaturan
+         ?? 'honor-translok';
+ }
+
+ public function getPengaturanHonorEfektifAttribute(): ?PengaturanHonor
+ {
+     return $this->subKegiatan?->pengaturanHonor
+         ?? $this->kegiatan?->pengaturanHonor;
  }
 
  public function getNominalAttribute(): int
  {
      if (in_array($this->jenis_pengaturan_efektif, ['honor', 'honor-translok'], true)) {
          // GANTI: kolom tarif honor per volume
-         return (int) ($this->volume * ($this->subKegiatan?->tarif ?? $this->kegiatan?->tarif ?? 0));
+         return (int) ($this->volume * ($this->pengaturan_honor_efektif?->harga_satuan ?? 0));
      }
 
      // GANTI: kolom nominal translok
@@ -36,25 +44,19 @@ class Penugasan extends Model {
     return $this->hasMany(ProgressHonor::class);
 }
 
-// Honor hanya untuk penugasan yang sub kegiatannya berjenis honor.
-// Penugasan tanpa sub kegiatan tetap memakai form lama.
 public function isHonorOnly(): bool
 {
-    return $this->subKegiatan?->jenis_pengaturan === 'honor';
+    return $this->jenis_pengaturan_efektif === 'honor';
 }
 
-// Punya jalur honor (honor atau honor-translok). Penugasan tanpa sub kegiatan = false.
 public function hasHonor(): bool
 {
-    return in_array($this->subKegiatan?->jenis_pengaturan, ['honor', 'honor-translok'], true);
+    return in_array($this->jenis_pengaturan_efektif, ['honor', 'honor-translok'], true);
 }
 
-// Punya jalur translok (translok, honor-translok, atau tanpa sub kegiatan).
 public function hasTranslok(): bool
 {
-    $jenis = $this->subKegiatan?->jenis_pengaturan;
-
-    return $jenis === null || in_array($jenis, ['translok', 'honor-translok'], true);
+    return in_array($this->jenis_pengaturan_efektif, ['translok', 'honor-translok'], true);
 }
 
 // Dipertahankan untuk kode yang memanggil isHonor() (ProgressHonorController, BAST).

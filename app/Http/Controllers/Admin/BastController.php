@@ -25,7 +25,7 @@ class BastController extends Controller
     {
         $subId = $this->subId($request, $kegiatan);
 
-        $subKegiatan = $kegiatan->subKegiatan()->findOrFail($subId);
+        $subKegiatan = $subId ? $kegiatan->subKegiatan()->findOrFail($subId) : null;
 
         $admin = AdministrasiBast::where('kegiatan_id', $kegiatan->id)
             ->where('sub_kegiatan_id', $subId)
@@ -456,7 +456,7 @@ class BastController extends Controller
     /**
      * Memastikan BAST berasal dari sub kegiatan Honor.
      */
-    private function subId(Request $request, Kegiatan $kegiatan): int
+    private function subId(Request $request, Kegiatan $kegiatan): ?int
     {
         $subId = $request->input(
             'sub_kegiatan_id',
@@ -464,17 +464,20 @@ class BastController extends Controller
         );
 
         if ($subId === null || $subId === '') {
-            abort(
+            abort_unless(
+                in_array($kegiatan->jenis_pengaturan, ['honor', 'honor-translok'], true),
                 404,
-                'BAST dikelola per sub kegiatan. Buka dari menu Kelola BAST pada sub kegiatan honor.'
+                'BAST hanya tersedia untuk kegiatan dengan pengaturan Honor.'
             );
+
+            return null;
         }
 
         $subKegiatan = $kegiatan->subKegiatan()->findOrFail($subId);
         abort_unless(
-            $subKegiatan->jenis_pengaturan === 'honor',
+            in_array($subKegiatan->jenis_pengaturan, ['honor', 'honor-translok'], true),
             404,
-            'BAST hanya tersedia untuk sub kegiatan berjenis honor.'
+            'BAST hanya tersedia untuk sub kegiatan dengan pengaturan Honor.'
         );
 
         return (int) $subId;

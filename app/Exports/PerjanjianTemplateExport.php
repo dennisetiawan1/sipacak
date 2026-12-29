@@ -22,7 +22,7 @@ class PerjanjianTemplateExport implements FromArray, WithHeadings, ShouldAutoSiz
     private function subs()
     {
         return $this->kegiatan->subKegiatan()
-            ->where('jenis_pengaturan', 'honor')
+            ->whereIn('jenis_pengaturan', ['honor', 'honor-translok'])
             ->when($this->subKegiatanId, fn ($q) => $q->where('id', $this->subKegiatanId))
             ->orderBy('id')->get();
     }

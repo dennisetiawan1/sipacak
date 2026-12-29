@@ -68,7 +68,7 @@ class SubKegiatanDashboardController extends Controller
         // Total Honor = total volume penugasan x harga satuan
         $totalHonor = 0;
 
-        if ($subKegiatan->jenis_pengaturan === 'honor') {
+        if (in_array($subKegiatan->jenis_pengaturan, ['honor', 'honor-translok'], true)) {
             $totalHonor = (float) ProgressHonor::whereIn('penugasan_id', $ids)->sum('nominal');
         }
 

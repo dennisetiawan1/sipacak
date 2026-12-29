@@ -172,11 +172,17 @@ class SubKegiatanController extends Controller
 
     public function store(Request $request, Kegiatan $kegiatan)
     {
+        if ($kegiatan->mode_pengelolaan !== 'sub') {
+            return back()->withErrors([
+                'mode_pengelolaan' => 'Aktifkan pola pengelolaan Sub Kegiatan pada data kegiatan terlebih dahulu.',
+            ]);
+        }
+
         $data = $request->validate(
             $this->rules($request, true),
             [
                 'jenis_pengaturan.required' =>
-                    'Silakan pilih jenis pengaturan.',
+                    'Silakan pilih jenis kegiatan.',
                 'jenis_pengaturan.in' =>
                     'Jenis pengaturan tidak valid.',
                 'honor.required_if' =>
@@ -215,6 +221,7 @@ class SubKegiatanController extends Controller
 
             $kegiatan->update([
                 'has_sub_kegiatan' => true,
+                'mode_pengelolaan' => 'sub',
             ]);
         });
 

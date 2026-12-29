@@ -146,7 +146,7 @@
                                     @if($item->type === 'sub_group')
                                         <a class="pt-btn" href="{{ route('petugas.sub-kegiatan.index', ['kegiatan' => $item->kegiatan->id, 'role' => $item->role]) }}"><i class="bi bi-diagram-3"></i>Pilih Sub Kegiatan</a>
                                     @else
-                                        <a class="pt-btn" href="{{ route('petugas.progress.index', $item->assignment) }}"><i class="bi bi-folder2-open"></i>Akses Kegiatan</a>
+                                        <a class="pt-btn" href="{{ $item->assignment->isHonorOnly() ? route('petugas.honor.index', $item->assignment) : route('petugas.progress.index', $item->assignment) }}"><i class="bi bi-folder2-open"></i>Akses Kegiatan</a>
                                     @endif
                                 </div>
                             </li>

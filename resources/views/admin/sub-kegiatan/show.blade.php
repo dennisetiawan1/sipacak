@@ -377,7 +377,7 @@
                     {{ ucfirst($subKegiatan->status) }}
                 </span>
 
-                <span class="badge {{ $subKegiatan->jenis_pengaturan === 'honor' ? 'text-bg-primary' : 'text-bg-info' }} ms-1">
+                <span class="badge {{ in_array($subKegiatan->jenis_pengaturan, ['honor', 'honor-translok'], true) ? 'text-bg-primary' : 'text-bg-info' }} ms-1">
                     <i class="bi bi-gear me-1"></i>
                     {{ ucfirst($subKegiatan->jenis_pengaturan) }}
                 </span>
@@ -411,7 +411,7 @@
             </div>
         </div>
 
-        @if($subKegiatan->jenis_pengaturan === 'honor')
+        @if(in_array($subKegiatan->jenis_pengaturan, ['honor', 'honor-translok'], true))
 
             <div class="sd-stat">
                 <span class="sd-icon blue">
@@ -500,7 +500,7 @@
             </a>
 
             {{-- MODUL HONOR --}}
-            @if($subKegiatan->jenis_pengaturan === 'honor')
+            @if(in_array($subKegiatan->jenis_pengaturan, ['honor', 'honor-translok'], true))
 
                 {{-- MONITORING PROGRESS HONOR --}}
                 <a class="sd-action"
@@ -511,7 +511,7 @@
                     </span>
 
                     <span>
-                        <strong>Monitoring Progress</strong>
+                        <strong>Monitoring Honor</strong>
                         <small>
                             Pantau laporan, capaian, perolehan, dan foto petugas.
                         </small>
@@ -614,7 +614,7 @@
                 </a>
 
                 {{-- KELOLA LPD --}}
-                @if(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true))
+                @if(in_array($subKegiatan->jenis_pengaturan, ['translok', 'honor-translok'], true) && in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true))
 
                     <a class="sd-action"
                        href="{{ route('admin.lpd.index', $kegiatan) }}?sub_kegiatan_id={{ $subKegiatan->id }}">
@@ -636,7 +636,7 @@
                 @endif
 
                 {{-- KELOLA KWITANSI --}}
-                @if(in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true))
+                @if(in_array($subKegiatan->jenis_pengaturan, ['translok', 'honor-translok'], true) && in_array($kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true))
 
                     <a class="sd-action"
                        href="{{ route('admin.kwitansi.index', $kegiatan) }}?sub_kegiatan_id={{ $subKegiatan->id }}">

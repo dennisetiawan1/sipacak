@@ -16,8 +16,9 @@
         'mata_anggaran' => 'Mata Anggaran (Akun)',
     ];
 
+    $tanggalMulaiScope = $subKegiatan?->tanggal_mulai ?? $kegiatan->tanggal_mulai;
     $tahunDefault = $daftar->tahun_anggaran
-        ?? $subKegiatan->tanggal_mulai?->format('Y')
+        ?? $tanggalMulaiScope?->format('Y')
         ?? now()->format('Y');
 
     $nilaiAnggaran = [
@@ -275,15 +276,15 @@
     {{-- HEADER HALAMAN --}}
     <div class="dh-header">
         <a class="dh-back"
-           href="{{ route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $subKegiatan]) }}">
+           href="{{ $subKegiatan ? route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $subKegiatan]) : route('admin.kegiatan.show', $kegiatan) }}">
             <i class="bi bi-arrow-left"></i>
-            Kembali ke Sub Kegiatan
+            {{ $subKegiatan ? 'Kembali ke Sub Kegiatan' : 'Kembali ke Kegiatan' }}
         </a>
 
         <h3 class="fw-bold mb-1">Kelola Daftar Honor</h3>
 
         <div class="text-secondary">
-            {{ $subKegiatan->nama_sub_kegiatan }}
+            {{ $scopeName }}
         </div>
 
         <div class="dh-subtitle mt-1">
@@ -328,7 +329,7 @@
 
             <form class="dh-form"
                   method="POST"
-                  action="{{ route('admin.daftar-honor.update', [$kegiatan, $subKegiatan]) }}">
+                  action="{{ $subKegiatan ? route('admin.daftar-honor.update', [$kegiatan, $subKegiatan]) : route('admin.kegiatan.daftar-honor.update', $kegiatan) }}">
 
                 @csrf
                 @method('PUT')
@@ -355,7 +356,7 @@
                         name="nama_daftar"
                         class="form-control"
                         maxlength="255"
-                        value="{{ old('nama_daftar', $daftar->nama_daftar ?: 'Honor Petugas ' . $subKegiatan->nama_sub_kegiatan) }}"
+                        value="{{ old('nama_daftar', $daftar->nama_daftar ?: 'Honor Petugas ' . $scopeName) }}"
                         placeholder="Contoh: Honor Petugas Pendataan Tahun 2026"
                         required>
                 </div>
@@ -449,7 +450,7 @@
                                maxlength="255"
                                required
                                autocomplete="off"
-                               value="{{ old('uraian', $daftar->uraian ?? $subKegiatan->nama_sub_kegiatan) }}"
+                               value="{{ old('uraian', $daftar->uraian ?? $scopeName) }}"
                                placeholder="Masukkan uraian sesuai rincian pembayaran">
 
                         <small class="dh-help">
@@ -699,20 +700,17 @@
                 </div>
 
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('admin.daftar-honor.pdf', [
-                        $kegiatan,
-                        $subKegiatan,
-                        'bulan' => $bulan
-                    ]) }}"
+                    <a href="{{ $subKegiatan
+                        ? route('admin.daftar-honor.pdf', [$kegiatan, $subKegiatan, 'bulan' => $bulan])
+                        : route('admin.kegiatan.daftar-honor.pdf', [$kegiatan, 'bulan' => $bulan]) }}"
                        class="btn btn-primary">
                         <i class="bi bi-file-earmark-pdf me-1"></i>
                         Unduh Daftar Honor
                     </a>
 
-                    <a href="{{ route('admin.daftar-honor.pdf-rekap', [
-                        $kegiatan,
-                        $subKegiatan
-                    ]) }}"
+                    <a href="{{ $subKegiatan
+                        ? route('admin.daftar-honor.pdf-rekap', [$kegiatan, $subKegiatan])
+                        : route('admin.kegiatan.daftar-honor.pdf-rekap', $kegiatan) }}"
                        class="btn btn-success">
                         <i class="bi bi-file-earmark-pdf me-1"></i>
                         Unduh Rekap Honor

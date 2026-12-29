@@ -25,7 +25,9 @@ class DokumenController extends Controller
     public function index(Penugasan $penugasan, DocumentService $documentService)
     {
         $this->own($penugasan);
-        $penugasan->load('kegiatan');
+        $penugasan->load('kegiatan', 'subKegiatan');
+        $jenisKegiatan = $penugasan->subKegiatan?->jenis_pengaturan ?? $penugasan->kegiatan->jenis_pengaturan;
+        abort_unless(in_array($jenisKegiatan, ['translok', 'honor-translok'], true), 404);
         $days = $penugasan->progress()->orderByDesc('tanggal')->paginate(20);
         $kwitansiAdmin = $documentService->administrasiKwitansi($penugasan);
 
@@ -51,6 +53,8 @@ class DokumenController extends Controller
         $this->own($penugasan);
         abort_unless(in_array($type, ['lpd', 'kwitansi'], true), 404);
         $penugasan->loadMissing('kegiatan', 'subKegiatan', 'kecamatan', 'petugas');
+        $jenisKegiatan = $penugasan->subKegiatan?->jenis_pengaturan ?? $penugasan->kegiatan->jenis_pengaturan;
+        abort_unless(in_array($jenisKegiatan, ['translok', 'honor-translok'], true), 404);
         abort_unless(
             $type === 'lpd'
                 ? in_array($penugasan->kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true)
@@ -207,7 +211,14 @@ class DokumenController extends Controller
     public function lpd(Penugasan $penugasan, Lpd $document)
     {
         $this->own($penugasan);
-        abort_unless($document->penugasan_id === $penugasan->id && $penugasan->kegiatan->tujuan_akhir !== 'kwitansi', 404);
+        $penugasan->loadMissing('kegiatan', 'subKegiatan');
+        $jenisKegiatan = $penugasan->subKegiatan?->jenis_pengaturan ?? $penugasan->kegiatan->jenis_pengaturan;
+        abort_unless(
+            $document->penugasan_id === $penugasan->id &&
+            in_array($jenisKegiatan, ['translok', 'honor-translok'], true) &&
+            in_array($penugasan->kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true),
+            404
+        );
 
         $this->refreshOutdatedLpd($penugasan, $document->tanggal->toDateString());
         $document = Lpd::where('penugasan_id', $penugasan->id)
@@ -265,7 +276,14 @@ class DokumenController extends Controller
     public function kwitansi(Penugasan $penugasan, Kwitansi $document)
     {
         $this->own($penugasan);
-        abort_unless($document->penugasan_id === $penugasan->id && $penugasan->kegiatan->tujuan_akhir !== 'lpd', 404);
+        $penugasan->loadMissing('kegiatan', 'subKegiatan');
+        $jenisKegiatan = $penugasan->subKegiatan?->jenis_pengaturan ?? $penugasan->kegiatan->jenis_pengaturan;
+        abort_unless(
+            $document->penugasan_id === $penugasan->id &&
+            in_array($jenisKegiatan, ['translok', 'honor-translok'], true) &&
+            in_array($penugasan->kegiatan->tujuan_akhir, ['kwitansi', 'keduanya'], true),
+            404
+        );
         abort_unless($document->status_kwitansi === 'sudah_dibuat' && Storage::disk('local')->exists($document->file_pdf), 404);
 
         $filename = DocumentFilename::make('kwitansi', $penugasan->kegiatan->nama_kegiatan, $penugasan->petugas->nama_lengkap, $document->tanggal);

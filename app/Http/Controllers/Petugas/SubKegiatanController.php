@@ -128,7 +128,7 @@ class SubKegiatanController extends Controller
         abort_unless(
             $penugasan->subKegiatan
                 && (int) $penugasan->subKegiatan->kegiatan_id === (int) $penugasan->kegiatan_id
-                && $penugasan->subKegiatan->jenis_pengaturan === 'honor',
+                && in_array($penugasan->subKegiatan->jenis_pengaturan, ['honor', 'honor-translok'], true),
             404
         );
     }

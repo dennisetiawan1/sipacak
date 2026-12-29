@@ -7,8 +7,8 @@
 @section('content')
 @php
     $action = $progress->exists ? route('petugas.honor.update', [$penugasan, $progress]) : route('petugas.honor.store', $penugasan);
-    $tglMin = $penugasan->subKegiatan->tanggal_mulai?->toDateString();
-    $tglMax = $penugasan->subKegiatan->tanggal_selesai?->toDateString();
+    $tglMin = ($penugasan->subKegiatan?->tanggal_mulai ?: $penugasan->pengaturan_honor_efektif?->honor_tanggal_mulai ?: $penugasan->kegiatan->tanggal_mulai)?->toDateString();
+    $tglMax = ($penugasan->subKegiatan?->tanggal_selesai ?: $penugasan->pengaturan_honor_efektif?->honor_tanggal_selesai ?: $penugasan->kegiatan->tanggal_selesai)?->toDateString();
     $satuan = $honor?->satuan ?: 'satuan';
     $existingPhotos = $progress->exists ? $progress->foto : collect();
 @endphp
@@ -17,7 +17,7 @@
     <nav class="pf-crumbs" aria-label="Breadcrumb">
         <a href="{{ route('petugas.dashboard') }}" aria-label="Beranda"><i class="bi bi-house-door-fill"></i></a>
         <span>/</span>
-        <a href="{{ route('petugas.honor.index', $penugasan) }}">{{ $penugasan->subKegiatan->nama_sub_kegiatan }}</a>
+        <a href="{{ route('petugas.honor.index', $penugasan) }}">{{ $penugasan->subKegiatan?->nama_sub_kegiatan ?? $penugasan->kegiatan->nama_kegiatan }}</a>
         <span>/</span>
         <span aria-current="page">{{ $progress->exists ? 'Edit Laporan' : 'Input Laporan' }}</span>
     </nav>
@@ -26,7 +26,7 @@
         <span class="pf-hero-icon"><i class="bi bi-bar-chart-fill"></i></span>
         <div>
             <h1>{{ $progress->exists ? 'Edit Laporan Kegiatan' : 'Input Laporan Kegiatan' }}</h1>
-            <p>{{ $penugasan->kegiatan->nama_kegiatan }} · {{ $penugasan->subKegiatan->nama_sub_kegiatan }}. Isi laporan, jumlah pekerjaan, dan foto dokumentasi.</p>
+            <p>{{ $penugasan->kegiatan->nama_kegiatan }}@if($penugasan->subKegiatan) · {{ $penugasan->subKegiatan->nama_sub_kegiatan }}@endif. Isi laporan, jumlah pekerjaan, dan foto dokumentasi.</p>
         </div>
     </header>
 

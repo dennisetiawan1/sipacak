@@ -46,6 +46,7 @@ class PendapatanController extends Controller
         $jenisSub     = DB::table('sub_kegiatan')->pluck('jenis_pengaturan', 'id');
         $hargaSatuan  = DB::table('pengaturan_honor')->pluck('harga_satuan', 'sub_kegiatan_id');
         $satuanHonor  = DB::table('pengaturan_honor')->pluck('satuan', 'sub_kegiatan_id');
+        $satuanHonorKegiatan = DB::table('pengaturan_honor')->whereNotNull('kegiatan_id')->pluck('satuan', 'kegiatan_id');
         $bulanBayar   = DB::table('pengaturan_honor')->pluck('bulan_bayar', 'sub_kegiatan_id');
 
         // Pencocokan nama (untuk kwitansi yang penugasan_id-nya kosong). Nama ganda diabaikan.
@@ -120,7 +121,9 @@ class PendapatanController extends Controller
 
             $siapkan($g['petugas_id']);
 
-            $satuan = $satuanHonor[$g['sub_kegiatan_id']] ?? 'volume';
+            $satuan = $g['sub_kegiatan_id']
+                ? ($satuanHonor[$g['sub_kegiatan_id']] ?? 'volume')
+                : ($satuanHonorKegiatan[$g['kegiatan_id']] ?? 'volume');
             $harga  = $g['jumlah'] > 0 ? $g['nominal'] / $g['jumlah'] : 0;
             $awal   = Carbon::parse($g['awal'])->format('d/m/Y');
             $akhir  = Carbon::parse($g['akhir'])->format('d/m/Y');

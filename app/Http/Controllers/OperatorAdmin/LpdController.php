@@ -9,9 +9,29 @@ use Illuminate\Support\Facades\Storage;
 
 class LpdController extends Controller
 {
+    private function supportsTranslok(Kegiatan $kegiatan): bool
+    {
+        $subId = request()->query('sub_kegiatan_id');
+        if ($subId) {
+            return in_array(
+                $kegiatan->subKegiatan()->findOrFail($subId)->jenis_pengaturan,
+                ['translok', 'honor-translok'],
+                true
+            );
+        }
+
+        if ($kegiatan->mode_pengelolaan === 'sub') {
+            return $kegiatan->subKegiatan()
+                ->whereIn('jenis_pengaturan', ['translok', 'honor-translok'])
+                ->exists();
+        }
+
+        return in_array($kegiatan->jenis_pengaturan, ['translok', 'honor-translok'], true);
+    }
+
     public function index(Kegiatan $kegiatan)
     {
-        abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true), 404);
+        abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true) && $this->supportsTranslok($kegiatan), 404);
         $subId = request()->query('sub_kegiatan_id');
         if ($subId) {
             $kegiatan->subKegiatan()->findOrFail($subId);
@@ -47,7 +67,7 @@ class LpdController extends Controller
 
     public function showProgress(Kegiatan $kegiatan, ProgressHarian $progress)
     {
-        abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true), 404);
+        abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true) && $this->supportsTranslok($kegiatan), 404);
         $assignment = $kegiatan->penugasan()
             ->when(request()->query('sub_kegiatan_id'), fn ($q, $id) => $q->where('sub_kegiatan_id', $id))
             ->with(['petugas', 'kecamatan', 'subKegiatan'])
@@ -64,7 +84,7 @@ class LpdController extends Controller
 
     public function progressPhoto(Kegiatan $kegiatan, ProgressHarian $progress, Dokumentasi $photo)
     {
-        abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true), 404);
+        abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true) && $this->supportsTranslok($kegiatan), 404);
         $belongs = $kegiatan->penugasan()
             ->when(request()->query('sub_kegiatan_id'), fn ($q, $id) => $q->where('sub_kegiatan_id', $id))
             ->whereHas('progress', fn ($q) => $q->whereKey($progress->id)
@@ -85,7 +105,7 @@ class LpdController extends Controller
 
     public function download(Kegiatan $kegiatan, Lpd $document)
     {
-        abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true), 404);
+        abort_unless(in_array($kegiatan->tujuan_akhir, ['lpd', 'keduanya'], true) && $this->supportsTranslok($kegiatan), 404);
         $assignment = $kegiatan->penugasan()
             ->when(request()->query('sub_kegiatan_id'), fn ($q, $id) => $q->where('sub_kegiatan_id', $id))
             ->with('petugas')

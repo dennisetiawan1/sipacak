@@ -413,6 +413,18 @@ Route::middleware('auth')->group(function () {
                 ->name('bast.download');
 
             // Daftar PDF honor
+            Route::get('/kegiatan/{kegiatan}/daftar-honor', [DaftarHonorController::class, 'kegiatanIndex'])
+                ->name('kegiatan.daftar-honor.index');
+
+            Route::put('/kegiatan/{kegiatan}/daftar-honor', [DaftarHonorController::class, 'kegiatanUpdate'])
+                ->name('kegiatan.daftar-honor.update');
+
+            Route::get('/kegiatan/{kegiatan}/daftar-honor/pdf', [DaftarHonorController::class, 'kegiatanPdf'])
+                ->name('kegiatan.daftar-honor.pdf');
+
+            Route::get('/kegiatan/{kegiatan}/daftar-honor/rekap-pdf', [DaftarHonorController::class, 'kegiatanPdfRekap'])
+                ->name('kegiatan.daftar-honor.pdf-rekap');
+
             Route::get('/kegiatan/{kegiatan}/sub-kegiatan/{subKegiatan}/daftar-honor', [DaftarHonorController::class, 'index'])
                 ->name('daftar-honor.index');
 

@@ -4,11 +4,8 @@
 
 @section('content')
 @php
-    $showVolume = !isset($subKegiatan) || in_array(
-        $subKegiatan->jenis_pengaturan,
-        ['honor', 'honor-translok'],
-        true
-    );
+    $jenisPengaturan = $subKegiatan->jenis_pengaturan ?? $kegiatan->jenis_pengaturan ?? 'honor';
+    $showVolume = in_array($jenisPengaturan, ['honor', 'honor-translok'], true);
 @endphp
 <div class="mb-3">
     <a class="back-link" href="{{ isset($subKegiatan) ? route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $subKegiatan]) : route('admin.kegiatan.show', $kegiatan) }}">
@@ -356,11 +353,7 @@
 @push('scripts')
 <script>
 @php
-    $isHonor = !isset($subKegiatan) || in_array(
-        $subKegiatan->jenis_pengaturan,
-        ['honor', 'honor-translok'],
-        true
-    );
+    $isHonor = in_array($jenisPengaturan, ['honor', 'honor-translok'], true);
 @endphp
 (() => {
     const rows = [...document.querySelectorAll('.staff-row')];

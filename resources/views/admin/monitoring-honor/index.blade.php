@@ -11,12 +11,12 @@
 @endphp
 
 <div class="mb-3">
-    <a class="back-link" href="{{ route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $subKegiatan]) }}"><i class="bi bi-arrow-left"></i> Kembali ke {{ $subKegiatan->nama_sub_kegiatan }}</a>
+    <a class="back-link" href="{{ $subKegiatan ? route('admin.kegiatan.sub-kegiatan.show', [$kegiatan, $subKegiatan]) : route('admin.kegiatan.show', $kegiatan) }}"><i class="bi bi-arrow-left"></i> Kembali ke {{ $subKegiatan?->nama_sub_kegiatan ?? $kegiatan->nama_kegiatan }}</a>
 </div>
 <div class="page-heading">
     <div>
         <div class="page-eyebrow">Monitoring progress honor</div>
-        <h2>{{ $subKegiatan->nama_sub_kegiatan }}</h2>
+        <h2>{{ $subKegiatan?->nama_sub_kegiatan ?? $kegiatan->nama_kegiatan }}</h2>
         <p class="mb-0">{{ $kegiatan->nama_kegiatan }}</p>
     </div>
 </div>
@@ -26,7 +26,7 @@
         <div class="card p-3 h-100 d-flex flex-column gap-1">
             <span class="muted-label">PETUGAS SUDAH LAPOR</span>
             <strong class="fs-4">{{ $ringkasan['sudah_lapor'] }} / {{ $ringkasan['petugas'] }}</strong>
-            <small class="text-secondary">petugas pada sub kegiatan ini</small>
+            <small class="text-secondary">petugas pada lingkup ini</small>
         </div>
     </div>
     <div class="col-12 col-md-4">
@@ -47,7 +47,7 @@
 
 {{-- FILTER --}}
 <form class="mon-filter card" method="GET" action="{{ route('admin.monitoring-honor.index', $kegiatan) }}">
-    <input type="hidden" name="sub_kegiatan_id" value="{{ $subKegiatan->id }}">
+    @if($subKegiatan)<input type="hidden" name="sub_kegiatan_id" value="{{ $subKegiatan->id }}">@endif
     <div class="mon-filter-field mon-grow">
         <label class="form-label" for="f-petugas">Nama petugas</label>
         <input id="f-petugas" name="petugas" class="form-control" placeholder="Cari nama petugas" value="{{ request('petugas') }}">
@@ -61,7 +61,7 @@
     </div>
     <div class="mon-filter-actions">
         <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Terapkan</button>
-        <a class="btn btn-outline-secondary" href="{{ route('admin.monitoring-honor.index', $kegiatan) }}?sub_kegiatan_id={{ $subKegiatan->id }}"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+        <a class="btn btn-outline-secondary" href="{{ route('admin.monitoring-honor.index', $kegiatan) }}@if($subKegiatan)?sub_kegiatan_id={{ $subKegiatan->id }}@endif"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
     </div>
 </form>
 

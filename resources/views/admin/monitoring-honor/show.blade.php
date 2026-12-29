@@ -4,11 +4,11 @@
 @php $satuan = $honor?->satuan ?: 'satuan'; @endphp
 
 <div class="mb-3">
-    <a class="back-link" href="{{ route('admin.monitoring-honor.index', $kegiatan) }}?sub_kegiatan_id={{ $penugasan->sub_kegiatan_id }}"><i class="bi bi-arrow-left"></i> Kembali ke Monitoring</a>
+    <a class="back-link" href="{{ route('admin.monitoring-honor.index', $kegiatan) }}@if($penugasan->sub_kegiatan_id)?sub_kegiatan_id={{ $penugasan->sub_kegiatan_id }}@endif"><i class="bi bi-arrow-left"></i> Kembali ke Monitoring</a>
 </div>
 <div class="page-heading">
     <div>
-        <div class="page-eyebrow">{{ $penugasan->subKegiatan->nama_sub_kegiatan }}</div>
+        <div class="page-eyebrow">{{ $penugasan->subKegiatan?->nama_sub_kegiatan ?? $kegiatan->nama_kegiatan }}</div>
         <h2>{{ $penugasan->petugas->nama_lengkap }}</h2>
         <p class="mb-0">{{ $penugasan->role }} · {{ $penugasan->kecamatan->nama_kecamatan }}</p>
     </div>

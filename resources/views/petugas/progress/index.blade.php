@@ -20,36 +20,39 @@
         <span class="page-eyebrow d-block">RINGKASAN PENUGASAN</span>
         <h2 class="mb-1">{{ $penugasan->kegiatan->nama_kegiatan }}</h2>
         @if($scope)<div class="fw-semibold text-dark mb-2">{{ $scope->desaKelurahan?->nama_wilayah }} · {{ $scope->blok_sensus ? 'Blok Sensus ' . $scope->blok_sensus : ($scope->sls?->nmsls ?? '') }}</div>@endif
-        @if($penugasan->subKegiatan)
-            <div class="fw-semibold text-primary mb-2">
+        <div class="fw-semibold text-primary mb-2">
+            @if($penugasan->subKegiatan)
                 <i class="bi bi-diagram-3 me-1"></i>{{ $penugasan->subKegiatan->nama_sub_kegiatan }}
-                <span class="badge ms-2 {{ $isHonorOnly ? 'text-bg-success' : ($hasHonor ? 'text-bg-warning' : 'text-bg-info') }}">{{ $isHonorOnly ? 'Honor' : ($hasHonor ? 'Honor & Translok' : 'Translok') }}</span>
-            </div>
-        @endif
+            @else
+                <i class="bi bi-gear me-1"></i>Pengaturan kegiatan utama
+            @endif
+            <span class="badge ms-2 {{ $isHonorOnly ? 'text-bg-success' : ($hasHonor ? 'text-bg-warning' : 'text-bg-info') }}">{{ $isHonorOnly ? 'Honor' : ($hasHonor ? 'Honor & Translok' : 'Translok') }}</span>
+        </div>
         <div class="progress-assignment-meta">
             <span><i class="bi bi-geo-alt"></i>{{ $penugasan->kecamatan->nama_kecamatan }}</span>
             <span class="progress-meta-divider"></span>
             <span><i class="bi bi-person-badge"></i>{{ $penugasan->role }}</span>
         </div>
     </div>
+    @if($hasHonor)
+        <a class="btn btn-outline-success progress-create-button" href="{{ route('petugas.honor.index', $penugasan) }}">
+            <i class="bi bi-cash-stack me-1"></i>Lihat Progress Honor
+        </a>
+    @endif
     @if($canWrite)
-       @if($isHonorOnly)
-            <a class="btn btn-success progress-create-button" href="{{ route('petugas.honor.create', $penugasan) }}">
-                <i class="bi bi-plus-lg me-1"></i>Input Progress Honor
-            </a>
-        @elseif($scope)
+        @if(!$isHonorOnly && $scope)
             <a class="btn btn-success progress-create-button" href="{{ route('petugas.progress.create', $penugasan) }}?scope_id={{ $scope->id }}">
                 <i class="bi bi-plus-lg me-1"></i>Input Progress Harian
             </a>
-        @elseif(isset($assignedScopes) && $assignedScopes->count() === 1)
+        @elseif(!$isHonorOnly && isset($assignedScopes) && $assignedScopes->count() === 1)
             <a class="btn btn-success progress-create-button" href="{{ route('petugas.progress.create', $penugasan) }}?scope_id={{ $assignedScopes->first()->id }}">
                 <i class="bi bi-plus-lg me-1"></i>Input Progress Harian
             </a>
-        @elseif(isset($assignedScopes) && $assignedScopes->isNotEmpty())
+        @elseif(!$isHonorOnly && isset($assignedScopes) && $assignedScopes->isNotEmpty())
             <a class="btn btn-success progress-create-button" href="#assigned-region-card">
                 <i class="bi bi-plus-lg me-1"></i>Pilih Wilayah untuk Input Progress
             </a>
-        @else
+        @elseif(!$isHonorOnly)
             <span class="badge text-bg-warning p-2">Wilayah penugasan belum tersedia. Hubungi admin.</span>
         @endif
     @else
@@ -200,7 +203,10 @@
     @endif
 </div>
 
-@if(in_array($penugasan->kegiatan->tujuan_akhir,['kwitansi','lpd','keduanya']))
+@php
+    $jenisKegiatan = $penugasan->subKegiatan?->jenis_pengaturan ?? $penugasan->kegiatan->jenis_pengaturan;
+@endphp
+@if(in_array($jenisKegiatan, ['translok', 'honor-translok'], true) && in_array($penugasan->kegiatan->tujuan_akhir,['kwitansi','lpd','keduanya']))
 <div class="progress-download-area">
     <div class="progress-download-intro">
         <span class="muted-label">DOKUMEN PENUGASAN</span>

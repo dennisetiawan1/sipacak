@@ -15,13 +15,17 @@ class HonorMonitoringController extends Controller
 {
     public function index(Request $request, Kegiatan $kegiatan)
     {
-        $subKegiatan = $kegiatan->subKegiatan()->with('pengaturanHonor')->findOrFail($request->query('sub_kegiatan_id'));
-        abort_unless($subKegiatan->jenis_pengaturan === 'honor', 404, 'Monitoring ini khusus sub kegiatan berjenis honor.');
+        $subId = $request->filled('sub_kegiatan_id') ? $request->query('sub_kegiatan_id') : null;
+        $subKegiatan = $subId !== null
+            ? $kegiatan->subKegiatan()->with('pengaturanHonor')->findOrFail($subId)
+            : null;
+        $jenisPengaturan = $subKegiatan?->jenis_pengaturan ?? $kegiatan->jenis_pengaturan;
+        abort_unless(in_array($jenisPengaturan, ['honor', 'honor-translok'], true), 404, 'Monitoring ini khusus kegiatan berjenis Honor.');
 
-        $honor = $subKegiatan->pengaturanHonor;
+        $honor = $subKegiatan?->pengaturanHonor ?? $kegiatan->pengaturanHonor;
 
         $semua = Penugasan::where('kegiatan_id', $kegiatan->id)
-            ->where('sub_kegiatan_id', $subKegiatan->id)
+            ->where('sub_kegiatan_id', $subId)
             ->with(['petugas.user', 'kecamatan'])
             ->withCount('progressHonor')
             ->withSum('progressHonor as total_jumlah', 'jumlah')
@@ -76,8 +80,8 @@ class HonorMonitoringController extends Controller
         $roles = $semua->pluck('role')->unique()->sort()->values();
 
         // Periode & bulan aktif
-        $periodeMulai = Carbon::parse($subKegiatan->tanggal_mulai ?? $kegiatan->tanggal_mulai)->startOfDay();
-        $periodeSelesai = Carbon::parse($subKegiatan->tanggal_selesai ?? $kegiatan->tanggal_selesai)->startOfDay();
+        $periodeMulai = Carbon::parse($subKegiatan?->tanggal_mulai ?? $honor?->honor_tanggal_mulai ?? $kegiatan->tanggal_mulai)->startOfDay();
+        $periodeSelesai = Carbon::parse($subKegiatan?->tanggal_selesai ?? $honor?->honor_tanggal_selesai ?? $kegiatan->tanggal_selesai)->startOfDay();
 
         $bulanList = collect(CarbonPeriod::create($periodeMulai->copy()->startOfMonth(), '1 month', $periodeSelesai->copy()->startOfMonth()))
             ->map(fn ($m) => ['key' => $m->format('Y-m'), 'label' => $m->translatedFormat('F Y')])
@@ -122,10 +126,10 @@ class HonorMonitoringController extends Controller
 
     public function show(Request $request, Kegiatan $kegiatan, Penugasan $penugasan)
     {
-        $penugasan->load(['petugas.user', 'kecamatan', 'subKegiatan.pengaturanHonor']);
+        $penugasan->load(['petugas.user', 'kecamatan', 'kegiatan.pengaturanHonor', 'subKegiatan.pengaturanHonor']);
         abort_unless((int) $penugasan->kegiatan_id === (int) $kegiatan->id && $penugasan->isHonor(), 404);
 
-        $honor = $penugasan->subKegiatan->pengaturanHonor;
+        $honor = $penugasan->pengaturan_honor_efektif;
         $riwayat = $penugasan->progressHonor()
             ->with('foto')
             ->when($request->filled('tanggal'), fn($q) => $q->whereDate('tanggal', $request->tanggal))
