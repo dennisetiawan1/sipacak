@@ -16,15 +16,19 @@ use Illuminate\Support\Facades\Storage;
  */
 class BastService
 {
-    /** Seluruh penugasan HONOR pada satu kegiatan (penugasan tanpa sub kegiatan dianggap honor). */
+    /** Seluruh penugasan yang mempunyai jalur Honor pada satu kegiatan. */
     public static function honorAssignments(int $kegiatanId): Collection
     {
         return Penugasan::where('kegiatan_id', $kegiatanId)
             ->where(function ($q) {
-                $q->whereNull('sub_kegiatan_id')
-                    ->orWhereHas('subKegiatan', fn ($s) => $s->where('jenis_pengaturan', 'honor'));
+                $q->where(function ($parent) {
+                    $parent->whereNull('sub_kegiatan_id')
+                        ->whereHas('kegiatan', fn ($kegiatan) => $kegiatan
+                            ->whereIn('jenis_pengaturan', ['honor', 'honor-translok']));
+                })
+                    ->orWhereHas('subKegiatan', fn ($s) => $s->whereIn('jenis_pengaturan', ['honor', 'honor-translok']));
             })
-            ->with(['petugas', 'subKegiatan.pengaturanHonor'])
+            ->with(['petugas', 'kegiatan.pengaturanHonor', 'subKegiatan.pengaturanHonor'])
             ->orderBy('id')
             ->get();
     }
@@ -37,10 +41,11 @@ class BastService
     {
         return $assignments->sortBy('sub_kegiatan_id')
             ->filter(fn ($a) => (int) $a->volume >= 1)
-            ->map(fn ($a) => [
-                'nama' => $a->subKegiatan?->nama_sub_kegiatan ?? $namaKegiatan,
-                'jumlah' => (int) $a->volume,
-                'satuan' => trim((string) ($a->subKegiatan?->pengaturanHonor?->satuan ?? '')) ?: 'dokumen',
+            ->groupBy(fn ($assignment) => $assignment->sub_kegiatan_id ?? 'kegiatan')
+            ->map(fn (Collection $rows) => [
+                'nama' => $rows->first()->subKegiatan?->nama_sub_kegiatan ?? $namaKegiatan,
+                'jumlah' => (int) $rows->sum('volume'),
+                'satuan' => trim((string) ($rows->first()->pengaturan_honor_efektif?->satuan ?? '')) ?: 'dokumen',
             ])
             ->values()
             ->all();
@@ -58,6 +63,9 @@ class BastService
 
         // Nama kegiatan diambil dari tabel kegiatan, kolom nama_kegiatan.
         $namaKegiatan = trim((string) $admin->kegiatan->nama_kegiatan);
+        $pekerjaan = mb_strtoupper(trim((string) (
+            $petugas->pekerjaan ?: $namaKegiatan
+        )));
 
         // Tanggal pada kalimat pembuka mengikuti tanggal BAST yang disimpan.
         $tgl = ($tanggalCetak ?? $bast->tanggal_bast)->copy();
@@ -101,6 +109,8 @@ class BastService
         );
 
         return [
+            'pekerjaan' => $pekerjaan,
+
             // Jenis pekerjaan berasal dari tabel bast.
             'jenis_pekerjaan' => trim((string) $bast->jenis_pekerjaan) !== ''
                 ? mb_strtoupper(trim($bast->jenis_pekerjaan))
