@@ -379,7 +379,7 @@
                 <br>
                 Pembuat Daftar
             </div>
-
+            
             <div class="nama">
                 {{ $c['pembuat_daftar']['nama'] }}
             </div>

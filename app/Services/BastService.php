@@ -16,19 +16,15 @@ use Illuminate\Support\Facades\Storage;
  */
 class BastService
 {
-    /** Seluruh penugasan yang mempunyai jalur Honor pada satu kegiatan. */
+    /** Seluruh penugasan HONOR pada satu kegiatan (penugasan tanpa sub kegiatan dianggap honor). */
     public static function honorAssignments(int $kegiatanId): Collection
     {
         return Penugasan::where('kegiatan_id', $kegiatanId)
             ->where(function ($q) {
-                $q->where(function ($parent) {
-                    $parent->whereNull('sub_kegiatan_id')
-                        ->whereHas('kegiatan', fn ($kegiatan) => $kegiatan
-                            ->whereIn('jenis_pengaturan', ['honor', 'honor-translok']));
-                })
-                    ->orWhereHas('subKegiatan', fn ($s) => $s->whereIn('jenis_pengaturan', ['honor', 'honor-translok']));
+                $q->whereNull('sub_kegiatan_id')
+                    ->orWhereHas('subKegiatan', fn ($s) => $s->where('jenis_pengaturan', 'honor'));
             })
-            ->with(['petugas', 'kegiatan.pengaturanHonor', 'subKegiatan.pengaturanHonor'])
+            ->with(['petugas', 'subKegiatan.pengaturanHonor'])
             ->orderBy('id')
             ->get();
     }
@@ -41,11 +37,10 @@ class BastService
     {
         return $assignments->sortBy('sub_kegiatan_id')
             ->filter(fn ($a) => (int) $a->volume >= 1)
-            ->groupBy(fn ($assignment) => $assignment->sub_kegiatan_id ?? 'kegiatan')
-            ->map(fn (Collection $rows) => [
-                'nama' => $rows->first()->subKegiatan?->nama_sub_kegiatan ?? $namaKegiatan,
-                'jumlah' => (int) $rows->sum('volume'),
-                'satuan' => trim((string) ($rows->first()->pengaturan_honor_efektif?->satuan ?? '')) ?: 'dokumen',
+            ->map(fn ($a) => [
+                'nama' => $a->subKegiatan?->nama_sub_kegiatan ?? $namaKegiatan,
+                'jumlah' => (int) $a->volume,
+                'satuan' => trim((string) ($a->subKegiatan?->pengaturanHonor?->satuan ?? '')) ?: 'dokumen',
             ])
             ->values()
             ->all();
@@ -63,9 +58,6 @@ class BastService
 
         // Nama kegiatan diambil dari tabel kegiatan, kolom nama_kegiatan.
         $namaKegiatan = trim((string) $admin->kegiatan->nama_kegiatan);
-        $pekerjaan = mb_strtoupper(trim((string) (
-            $petugas->pekerjaan ?: $namaKegiatan
-        )));
 
         // Tanggal pada kalimat pembuka mengikuti tanggal BAST yang disimpan.
         $tgl = ($tanggalCetak ?? $bast->tanggal_bast)->copy();
@@ -109,8 +101,6 @@ class BastService
         );
 
         return [
-            'pekerjaan' => $pekerjaan,
-
             // Jenis pekerjaan berasal dari tabel bast.
             'jenis_pekerjaan' => trim((string) $bast->jenis_pekerjaan) !== ''
                 ? mb_strtoupper(trim($bast->jenis_pekerjaan))
@@ -134,11 +124,11 @@ class BastService
                 'alamat_unit_kerja' => $admin->alamat_unit_kerja,
             ],
             'poin' => [
-                "PIHAK PERTAMA telah melaksanakan pekerjaan {$pekerjaan} berdasarkan Perjanjian Kerja Nomor {$bast->nomor_perjanjian}, tanggal {$tanggalPerjanjian};",
+                "PIHAK PERTAMA telah melaksanakan pekerjaan {$namaKegiatan} berdasarkan Perjanjian Kerja Nomor {$bast->nomor_perjanjian}, tanggal {$tanggalPerjanjian};",
 
-                "Berdasarkan angka 1 tersebut di atas, PIHAK PERTAMA menyerahkan hasil pekerjaan {$pekerjaan} kepada PIHAK KEDUA, dan PIHAK KEDUA menerima hasil pekerjaan tersebut yang telah sesuai dengan seharusnya;",
+                "Berdasarkan angka 1 tersebut di atas, PIHAK PERTAMA menyerahkan hasil pekerjaan {$namaKegiatan} kepada PIHAK KEDUA, dan PIHAK KEDUA menerima hasil pekerjaan tersebut yang telah sesuai dengan seharusnya;",
 
-                "Hasil pekerjaan {$pekerjaan} sebagaimana dimaksudkan dalam angka 2 di atas, berupa "
+                "Hasil pekerjaan {$namaKegiatan} sebagaimana dimaksudkan dalam angka 2 di atas, berupa "
                     . $this->daftarDokumen($dokumen) . '.',
 
                 "Pelaksanaan penyerahan hasil pekerjaan tersebut di atas dilaksanakan secara langsung di BPS Kabupaten/Kota Ogan Ilir {$admin->alamat_unit_kerja}.",

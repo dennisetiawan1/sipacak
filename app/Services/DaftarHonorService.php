@@ -267,6 +267,10 @@ class DaftarHonorService
                 'keterangan' => $data['keterangan'] ?: '-',
             ],
         ];
+        
+        foreach ($data['rincian_petugas'] as $petugas) {
+            $petugas->jumlah_bulan_kegiatan = $jumlahBulan;
+        }
 
         return $data;
     }

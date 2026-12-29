@@ -490,7 +490,7 @@
             <th style="width:11%">Jumlah Bruto (Rp)</th>
             <th style="width:9%">PPh 21</th>
             <th style="width:14%">Jumlah Bulan Kegiatan</th>
-            <th style="width:13%">Jumlah Diterima (Rp)</th>
+            <th style="width:13%">Jumlah yang diterima (Rp)</th>
             <th style="width:20%">No Rekening</th>
         </tr>
 
