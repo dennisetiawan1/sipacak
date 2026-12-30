@@ -34,25 +34,88 @@
                 Petugas yang totalnya mencapai <strong>Rp {{ number_format($batasPendapatan, 0, ',', '.') }}</strong> diberi tanda merah.
             </p>
         </div>
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-            <form method="GET" action="{{ route('admin.pendapatan.index') }}" class="d-flex gap-2 align-items-center">
-                <input type="month" name="bulan" value="{{ $bulan }}"
-                       class="form-control form-control-sm" style="width:170px"
-                       onchange="this.form.submit()" aria-label="Pilih bulan dan tahun">
+        <div class="d-flex flex-column gap-3 mb-3">
 
-                @if($bulan)
-                    <a href="{{ route('admin.pendapatan.index') }}?bulan=" class="btn btn-sm btn-outline-secondary">Semua periode</a>
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <form method="GET"
+                        action="{{ route('admin.pendapatan.index') }}"
+                        class="d-flex align-items-center gap-2">
+
+                        <label for="filter-bulan" class="small fw-semibold text-muted mb-0">
+                            Periode:
+                        </label>
+
+                        <input
+                            type="month"
+                            name="bulan"
+                            id="filter-bulan"
+                            value="{{ $bulan }}"
+                            class="form-control form-control-sm"
+                            style="width: 170px;"
+                            onchange="this.form.submit()"
+                            aria-label="Pilih bulan dan tahun"
+                        >
+
+                        @if($bulan)
+                            <a href="{{ route('admin.pendapatan.index') }}?bulan="
+                            class="btn btn-sm btn-outline-secondary text-nowrap">
+                                <i class="bi bi-calendar2-x me-1"></i>
+                                Semua Periode
+                            </a>
+                        @else
+                            <a href="{{ route('admin.pendapatan.index') }}"
+                            class="btn btn-sm btn-outline-secondary text-nowrap">
+                                <i class="bi bi-calendar-check me-1"></i>
+                                Bulan Ini
+                            </a>
+                        @endif
+                    </form>
+                </div>
+
+                @if($jumlahMelebihi > 0)
+                    <span class="badge text-bg-danger px-3 py-2">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        {{ $jumlahMelebihi }} Petugas Mencapai Batas
+                    </span>
                 @else
-                    <a href="{{ route('admin.pendapatan.index') }}" class="btn btn-sm btn-outline-secondary">Bulan ini</a>
+                    <span class="badge text-bg-success px-3 py-2">
+                        <i class="bi bi-check-circle-fill me-1"></i>
+                        Semua Petugas Aman
+                    </span>
                 @endif
-            </form>
 
-            @if($jumlahMelebihi > 0)
-                <span class="badge text-bg-danger">
-                    <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ $jumlahMelebihi }} petugas mencapai batas
-                </span>
-            @endif
-            <input type="search" id="income-filter" class="form-control form-control-sm" style="width:220px" placeholder="Cari nama petugas..." autocomplete="off">
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+
+                <div class="position-relative" style="width: 280px; max-width: 100%;">
+                    <i class="bi bi-search position-absolute top-50 translate-middle-y text-muted"
+                    style="left: 11px;"></i>
+
+                    <input
+                        type="search"
+                        id="income-filter"
+                        class="form-control form-control-sm ps-5"
+                        placeholder="Cari nama atau email petugas..."
+                        autocomplete="off"
+                    >
+                </div>
+
+                <a href="{{ route('admin.pendapatan.index', [
+                        'bulan' => $bulan,
+                        'format' => 'pdf'
+                    ]) }}"
+                class="btn btn-sm btn-warning px-3"
+                target="_blank">
+
+                    <i class="bi bi-file-earmark-pdf me-1"></i>
+                    Unduh Laporan PDF
+                </a>
+
+            </div>
+
         </div>
     </div>
 

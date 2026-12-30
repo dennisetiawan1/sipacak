@@ -8,6 +8,7 @@ use App\Models\Petugas;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class PendapatanController extends Controller
 {
@@ -200,12 +201,27 @@ class PendapatanController extends Controller
             ? Carbon::parse($bulan . '-01')->locale('id')->translatedFormat('F Y')
             : 'Semua periode';
 
-        return view('admin.pendapatan.index', compact(
+        $data = compact(
             'pendapatanPetugas',
             'batasPendapatan',
             'jumlahMelebihi',
             'bulan',
             'periode'
-        ));
+        );
+
+        // Jika diminta mengunduh PDF.
+        if ($request->query('format') === 'pdf') {
+            $pdf = Pdf::loadView('pdf.pendapatan_petugas', $data)
+                ->setPaper('a4', 'portrait');
+
+            $namaFile = 'pendapatan-petugas-'
+                . ($bulan ?: 'semua-periode')
+                . '.pdf';
+
+            return $pdf->download($namaFile);
+        }
+
+        return view('admin.pendapatan.index', $data);
+        
     }
 }

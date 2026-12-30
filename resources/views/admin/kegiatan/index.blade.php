@@ -33,13 +33,14 @@
     <div class="tab-content">
         @foreach(['aktif' => $kegiatanAktif, 'nonaktif' => $kegiatanNonaktif] as $key => $list)
         <div class="tab-pane fade {{ $tab === $key ? 'show active' : '' }}" id="tab-{{ $key }}" role="tabpanel">
-            <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Nama Kegiatan</th><th>Periode</th><th>Petugas</th><th>Progress</th><th>Tujuan Dokumen</th><th class="text-center">Aksi</th></tr></thead><tbody>
+            <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Nama Kegiatan</th><th>Periode</th><th>Petugas</th><th>Progress Translok</th><th>Progress Honor</th><th>Tujuan Dokumen</th><th class="text-center">Aksi</th></tr></thead><tbody>
             @forelse($list as $item)
                 <tr>
                     <td class="fw-semibold">{{ $item->nama_kegiatan }}</td>
                     <td class="text-nowrap">{{ $item->tanggal_mulai->format('d/m/Y') }} – {{ $item->tanggal_selesai->format('d/m/Y') }}</td>
                     <td>{{ $item->penugasan_count }}</td>
-                    <td>{{ $item->progress_count }}</td>
+                    <td>{{ $item->progress_translok }}</td>
+                    <td>{{ $item->progress_honor}}</td>
                     <td>{{ $item->mode_pengelolaan === 'langsung' && $item->jenis_pengaturan === 'honor' ? 'Honor' : ($item->tujuan_akhir === 'keduanya' ? 'LPD dan Kwitansi' : ($item->tujuan_akhir === 'lpd' ? 'LPD' : 'Kwitansi')) }}</td>
                     <td class="text-center text-nowrap"><a class="btn btn-sm btn-primary" href="{{ route('admin.kegiatan.show', $item) }}"><i class="bi bi-gear me-1"></i>Kelola Kegiatan</a></td>
                 </tr>

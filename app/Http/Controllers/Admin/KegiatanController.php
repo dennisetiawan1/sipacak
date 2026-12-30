@@ -15,6 +15,13 @@ public function index()
         ->groupBy('penugasan.kegiatan_id')
         ->pluck('total_progress', 'kegiatan_id');
 
+    // Menghitung jumlah progress Honor setiap kegiatan
+    $progressHonorByKegiatan = \App\Models\ProgressHonor::query()
+        ->join('penugasan', 'penugasan.id', '=', 'progress_honor.penugasan_id')
+        ->selectRaw('penugasan.kegiatan_id, COUNT(progress_honor.id) as total_progress')
+        ->groupBy('penugasan.kegiatan_id')
+        ->pluck('total_progress', 'kegiatan_id');
+
     // Menghitung total translok setiap kegiatan
     $biayaByKegiatan = DB::table('data_excel_kwitansi')
         ->join(
@@ -43,9 +50,12 @@ public function index()
     $kegiatan = Kegiatan::withCount('penugasan')
         ->orderByDesc('created_at')
         ->get()
-        ->each(function (Kegiatan $item) use ($progressByKegiatan, $biayaByKegiatan) {
+        ->each(function (Kegiatan $item) use ($progressByKegiatan,$progressHonorByKegiatan ,$biayaByKegiatan) {
 
-            $item->progress_count = (int) ($progressByKegiatan[$item->id] ?? 0);
+            $item->progress_translok = (int) ($progressByKegiatan[$item->id] ?? 0);
+
+            // Progress Honor
+            $item->progress_honor = (int) ($progressHonorByKegiatan[$item->id] ?? 0);
 
             $item->total_biaya = (int) ($biayaByKegiatan[$item->id] ?? 0);
 
